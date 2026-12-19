@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="hi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>RusGo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: one phone column. Lesson path on home, word cards per lesson, full-screen quiz overlay. */
+:root{
+  --bg:#ffffff;--card:#ffffff;--soft:#f4f7f2;--line:#e5e5e5;--line2:#cfcfcf;
+  --fg:#3c3c3c;--mut:#777777;
+  --g:#58cc02;--gd:#58a700;--gbg:#e3ffc9;--gt:#3f8000;
+  --b:#1cb0f6;--bd:#1899d6;--bbg:#ddf4ff;--bt:#1480b3;
+  --r:#ff4b4b;--rd:#ea2b2b;--rbg:#ffe3e3;--rt:#d12a2a;
+  --y:#ffc800;--o:#ff9600;--p:#8a3fd1;--amb:#946200;
+  --onb:#0f2b00;--onr:#2d0000;--onbl:#06293b;
+  --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#131f24;--card:#1f2c34;--soft:#18262c;--line:#37464f;--line2:#2a3841;
+  --fg:#f1f7fb;--mut:#93a6b0;--gbg:#1d3a14;--gt:#89e219;--bbg:#173545;--bt:#49c0f8;
+  --rbg:#3a2126;--rt:#ff8a8a;--p:#cf9dff;--amb:#ffc800;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131f24;--card:#1f2c34;--soft:#18262c;--line:#37464f;--line2:#2a3841;
+  --fg:#f1f7fb;--mut:#93a6b0;--gbg:#1d3a14;--gt:#89e219;--bbg:#173545;--bt:#49c0f8;
+  --rbg:#3a2126;--rt:#ff8a8a;--p:#cf9dff;--amb:#ffc800;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:'Nunito','Noto Sans Devanagari',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-size:16px;line-height:1.45;
+  padding-left:var(--gl);padding-right:var(--gr);padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1,h2{margin:0;text-wrap:balance}
+.wrap{max-width:560px;margin:0 auto;padding-bottom:140px}
+.sp{flex:1}
+.mut{color:var(--mut)}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:8px;padding:12px 0 10px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--g);color:var(--onb);display:grid;place-items:center;font-weight:900;font-size:22px;box-shadow:0 3px 0 var(--gd)}
+.brand{font-weight:900;font-size:24px;letter-spacing:-.3px}
+.pill{display:flex;align-items:center;gap:5px;font-weight:900;padding:6px 11px;border-radius:14px;background:var(--soft);border:2px solid var(--line)}
+.pill.fire{color:var(--o)}.pill.star{color:var(--amb)}
+
+/* segmented tabs */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
+.seg button{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:10px 4px;background:var(--card);font-weight:800;color:var(--mut)}
+.seg button.on{border-color:var(--b);background:var(--bbg);color:var(--bt)}
+
+/* cards */
+.card{background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:16px;margin-bottom:14px}
+.card.center{text-align:center}
+.big{font-size:56px;line-height:1.1;margin-bottom:6px}
+.intro h2{font-size:20px;font-weight:900}
+.intro p{margin:4px 0 12px;color:var(--mut)}
+.meter{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g);border-radius:9px;min-width:0}
+.mtxt{margin-top:6px;font-weight:800;font-size:14px;color:var(--gt)}
+details.help{background:var(--soft);border:2px dashed var(--line2);border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+details.help summary{font-weight:800;cursor:pointer}
+details.help ol{margin:8px 0 2px;padding-left:20px}
+details.help li{margin-bottom:4px}
+
+/* lesson path */
+.lcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:14px;background:var(--card);margin-bottom:12px}
+.lcard:active{transform:translateY(2px);border-bottom-width:3px}
+.lcard.done{border-color:var(--g)}
+.lcard.lock{opacity:.55}
+.lemo{width:58px;height:58px;border-radius:50%;background:var(--gbg);display:grid;place-items:center;font-size:30px;flex:none}
+.lcard.lock .lemo{background:var(--soft)}
+.ltx{flex:1;min-width:0}
+.lt1{font-size:13px;font-weight:800;color:var(--mut)}
+.lt2{font-size:18px;font-weight:900;overflow-wrap:anywhere}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--g)}
+.lgo{font-size:24px;flex:none}
+
+/* lesson screen */
+.lhead{background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;padding:14px;margin:4px 0 14px}
+.lh1{display:flex;align-items:center;gap:10px}
+.lh1 h1{font-size:24px;font-weight:900;overflow-wrap:anywhere}
+.back{border:0;width:46px;height:46px;border-radius:14px;background:var(--b);color:var(--onbl);font-size:22px;font-weight:900;box-shadow:0 4px 0 var(--bd);flex:none}
+.back:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bd)}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.lv{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:13px;min-width:0}
+.lv b{font-size:18px}
+.lv.ok{border-color:var(--g);background:var(--gbg)}
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:72px;border:2px solid var(--line);border-radius:14px;padding:9px 6px;background:var(--card);font-weight:800;color:var(--mut)}
+.tabs button.on{background:var(--b);border-color:var(--b);color:var(--onbl)}
+.tip{background:var(--bbg);border-radius:16px;padding:10px 14px;margin-bottom:12px;font-size:15px;color:var(--fg)}
+.sec{font-weight:900;font-size:15px;color:var(--mut);margin:16px 0 8px}
+
+/* word card */
+.wcard{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:12px;margin-bottom:12px}
+.wemo{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;font-size:26px;flex:none;align-self:flex-start}
+.wtxt{flex:1;min-width:0}
+.ru{font-size:26px;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.pr{font-size:15px;font-weight:700;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.pr span{color:var(--amb)}
+.mn{margin-top:6px;font-weight:700;overflow-wrap:anywhere}
+.mn b{color:var(--gt);font-weight:900}
+.nt{margin-top:6px;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.wbtn{display:flex;flex-direction:column;gap:8px;flex:none}
+.rb{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);border-bottom-width:4px;background:var(--bbg);font-size:22px;display:grid;place-items:center;padding:0}
+.rb.slow{background:var(--soft)}
+.rb:active{transform:translateY(2px)}
+
+/* buttons / bars */
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:15px 18px;background:var(--g);color:var(--onb);font-weight:900;font-size:18px;box-shadow:0 5px 0 var(--gd);text-align:center}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gd)}
+.btn[disabled]{background:var(--line);color:var(--mut);box-shadow:0 5px 0 var(--line2);cursor:default;transform:none}
+.btn.sec{background:var(--card);color:var(--bt);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);padding:13px 10px;font-size:16px}
+.btn.red{background:var(--r);color:var(--onr);box-shadow:0 5px 0 var(--rd)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:2px solid var(--line);padding:12px var(--gr) calc(12px + env(safe-area-inset-bottom,0px)) var(--gl)}
+.bar>div{max-width:560px;margin:0 auto}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+.search{width:100%;border:2px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-weight:700;background:var(--card);color:var(--fg);margin-bottom:6px}
+.search:focus-visible,button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+
+/* play overlay */
+.play{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.pin{max-width:560px;margin:0 auto;width:100%}
+.ptop{padding:12px var(--gr) 8px var(--gl)}
+.ptop .pin{display:flex;align-items:center;gap:12px}
+.x{border:0;background:none;font-size:26px;font-weight:900;color:var(--mut);padding:4px 8px}
+.pbar{flex:1;height:16px;border-radius:10px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--g);border-radius:10px;transition:width .3s}
+.hearts{font-weight:900;color:var(--r);display:flex;gap:4px;align-items:center}
+.pbody{flex:1;overflow:auto;padding:10px var(--gr) 24px var(--gl)}
+.tag{display:inline-block;font-weight:900;font-size:14px;padding:4px 10px;border-radius:10px;margin:8px 0 10px}
+.tag.p{color:var(--p);background:var(--soft)}
+.tag.b{color:var(--bt);background:var(--bbg)}
+.tag.g{color:var(--gt);background:var(--gbg)}
+.pbody h2{font-size:26px;font-weight:900;margin-bottom:16px}
+.prompt{display:flex;gap:14px;align-items:center;margin-bottom:20px}
+.spk{width:76px;height:76px;flex:none;border:0;border-radius:22px;background:var(--b);box-shadow:0 5px 0 var(--bd);font-size:36px;display:grid;place-items:center;padding:0}
+.spk:active{transform:translateY(4px);box-shadow:0 1px 0 var(--bd)}
+.ruBig{font-size:34px;font-weight:900;color:var(--p);line-height:1.1;overflow-wrap:anywhere}
+.hl{font-size:19px;font-weight:900;color:var(--amb);margin-top:4px;overflow-wrap:anywhere}
+.hl2{font-size:16px;font-weight:700;color:var(--mut);overflow-wrap:anywhere}
+.mini{display:flex;gap:8px;margin-top:8px}
+.mini .rb{width:42px;height:42px;font-size:19px}
+.opts{display:grid;gap:12px}
+.opts.g2{grid-template-columns:1fr 1fr}
+.opt{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:16px 10px;background:var(--card);font-weight:800;font-size:18px;text-align:center;min-width:0;overflow-wrap:anywhere}
+.opt .o1{font-size:22px;font-weight:900}
+.opt .o2{font-size:14px;color:var(--mut);font-weight:700}
+.opts.g1 .opt{text-align:left}
+.opt.sel{border-color:var(--b);background:var(--bbg);color:var(--bt)}
+.opt.ok{border-color:var(--g);background:var(--gbg);color:var(--gt)}
+.opt.bad{border-color:var(--r);background:var(--rbg);color:var(--rt)}
+.opt[disabled]{cursor:default}
+.mbig{font-size:34px;font-weight:900;overflow-wrap:anywhere}
+.bubble{border:2px solid var(--line);border-radius:18px;padding:14px 16px;font-size:22px;font-weight:800;margin-bottom:18px;background:var(--soft)}
+.ansbox{min-height:88px;border-top:2px solid var(--line);border-bottom:2px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;margin-bottom:18px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);padding:8px 12px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.chip b{font-size:20px;font-weight:900}
+.chip i{font-style:normal;font-size:13px;font-weight:700;color:var(--mut)}
+.chip.ghost{opacity:.25}
+.speakcard{text-align:center;border:2px solid var(--line);border-bottom-width:5px;border-radius:24px;padding:20px 14px;margin-bottom:16px;background:var(--card)}
+.speakcard .se{font-size:50px;line-height:1.1}
+.speakcard .ruBig{font-size:38px;margin-top:6px}
+.speakcard .hl{font-size:22px}
+.speakcard .mn{font-size:18px}
+.parts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.parts button{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--soft);padding:6px 10px;display:flex;flex-direction:column;align-items:center}
+.parts b{font-size:18px;font-weight:900}
+.parts i{font-style:normal;font-size:13px;font-weight:700;color:var(--mut)}
+.steps{display:grid;gap:8px;font-weight:700}
+.steps div{background:var(--soft);border-radius:14px;padding:10px 14px}
+.mini2{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.pfoot{border-top:2px solid var(--line);padding:14px var(--gr) calc(14px + env(safe-area-inset-bottom,0px)) var(--gl);background:var(--bg)}
+.pfoot.ok{background:var(--gbg);border-color:transparent}
+.pfoot.bad{background:var(--rbg);border-color:transparent}
+.fb{margin-bottom:12px}
+.ft{font-size:22px;font-weight:900}
+.pfoot.ok .ft{color:var(--gt)}
+.pfoot.bad .ft{color:var(--rt)}
+.fs{font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.fs .hl2{margin-top:2px}
+.fbrow{display:flex;gap:10px;align-items:center}
+.fbrow>div{flex:1;min-width:0}
+.row2{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.result{text-align:center;padding-top:30px}
+.result .big{font-size:80px}
+.result h2{font-size:30px}
+.stats{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.stat{border:2px solid var(--line);border-radius:16px;padding:10px 16px;min-width:96px;font-weight:900;font-size:22px}
+.stat span{display:block;font-size:13px;color:var(--mut);font-weight:800}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:800;max-width:min(92vw,420px);text-align:center}
+.toast[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.pop{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.96);opacity:.6}to{transform:none;opacity:1}}}
+@media (max-width:360px){.ru{font-size:23px}.ruBig{font-size:27px}}
+
+/* v2 additions */
+[hidden]{display:none!important}
+.wrow{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.wrow .search{flex:1;min-width:0;margin:0;padding:10px 14px}
+.playall{width:52px;height:52px;flex:none;border:0;border-radius:16px;background:var(--g);color:var(--onb);font-size:24px;box-shadow:0 4px 0 var(--gd);display:grid;place-items:center;padding:0}
+.playall.on{background:var(--b);box-shadow:0 4px 0 var(--bd);color:var(--onbl)}
+.playall:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.cap{font-size:13px;margin:0 2px 8px}
+.nt.story{color:var(--fg);opacity:.9}
+.cmb{display:block;width:100%;text-align:left;margin-top:8px;border:2px dashed var(--line2);background:var(--soft);border-radius:12px;padding:6px 10px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.cmb b{color:var(--p)}
+.wcard.playing{border-color:var(--g);background:var(--gbg)}
+.mp{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--card);border-top:2px solid var(--g);padding:8px var(--gr) calc(8px + env(safe-area-inset-bottom,0px)) var(--gl);display:flex;align-items:center;gap:8px}
+.mp.up{bottom:calc(84px + env(safe-area-inset-bottom,0px));padding-bottom:8px;border-bottom:2px solid var(--line)}
+.mpt{flex:1;min-width:0;line-height:1.2}
+.mpt b{font-size:17px}.mpt span{font-size:14px;color:var(--mut)}
+.mpt small{display:block;font-size:12px;color:var(--mut)}
+.mpb{display:flex;gap:4px;flex:none}
+.mpb button{border:0;background:var(--soft);border-radius:12px;width:36px;height:38px;font-size:16px;padding:0}
+.mpb button.on{background:var(--y)}
+/* compact quiz */
+.pbody h2{font-size:22px;margin-bottom:12px}
+.tag{margin:4px 0 8px}
+.prompt{margin-bottom:14px}
+.spk{width:64px;height:64px;font-size:30px;border-radius:18px}
+.ruBig{font-size:30px}
+.opts{gap:10px}
+.opt{padding:12px 8px;font-size:17px;border-radius:16px;border-bottom-width:4px}
+.opt .o1{font-size:19px}.opt .o2{font-size:12px}
+.pfoot{padding:10px var(--gr) calc(10px + env(safe-area-inset-bottom,0px)) var(--gl)}
+.fb{margin-bottom:8px}
+.fbt{flex:1;min-width:0}
+.ft{font-size:18px}
+.fs1{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs2{font-weight:700;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb.sm{width:40px;height:40px;font-size:18px;flex:none}
+.btn.cmp{padding:11px 16px;font-size:17px;box-shadow:0 4px 0 var(--gd)}
+.btn.cmp.red{box-shadow:0 4px 0 var(--rd)}
+.btn.cmp[disabled]{box-shadow:0 4px 0 var(--line2)}
+.btn.cmp:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+</style>
+<style>html,body{margin:0;background:#131f24}</style>
+</head>
+<body>
+
+
+<div id="app"></div>
+<div id="mp" class="mp" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- DATA ---------- */
+var W=function(ru,dev,hing,m,emo,t,note){return{ru:ru,dev:dev,hing:hing,m:m,emo:emo,t:t,note:note||''}};
+var P=function(parts,hi,note){return{parts:parts,hi:hi,note:note||''}};
+
+var LESSONS=[
+{t:'नमस्ते और धन्यवाद',e:'👋',tip:'ж = "झ़" (ज़ और झ के बीच की आवाज़), х = गले से "ख़", ы = "इ" और "उ" के बीच। बड़े अक्षर वाले हिस्से पर ज़ोर दो।',
+ w:[
+ W('Привет','प्रिव्येत','pri-VYET',['हाय (दोस्त से)','नमस्ते (दोस्तों से)'],'👋','a','दोस्तों, घर वालों और हमउम्र लोगों से बोलते हैं।'),
+ W('Здравствуйте','ज़्द्रास्त्वुइते','ZDRAST-vooy-tye',['नमस्ते (आदर से)','प्रणाम'],'🤝','a','पहली बार मिलने पर या बड़ों से बोलो। पहला "в" बोला नहीं जाता।'),
+ W('Пока','पका','pa-KA',['बाय','फिर मिलेंगे'],'🖐️','a'),
+ W('Да','दा','DA',['हाँ'],'✅','a'),
+ W('Нет','न्येत','NYET',['नहीं'],'❌','a'),
+ W('Спасибо','स्पासीबा','spa-SEE-ba',['धन्यवाद','शुक्रिया'],'🙏','a'),
+ W('Пожалуйста','पझालुस्ता','pa-ZHA-loo-sta',['कृपया','आपका स्वागत है'],'😊','a','"धन्यवाद" के जवाब में भी यही बोलते हैं।'),
+ W('Извините','इज़्वीनीत्ये','iz-vi-NEE-tye',['माफ़ कीजिए','माफ़ी'],'🙇','a'),
+ W('Хорошо','ख़राशो','kha-ra-SHO',['अच्छा','ठीक है'],'👍','a'),
+ W('Плохо','प्लोख़ा','PLO-kha',['बुरा','ख़राब'],'👎','a')
+ ],
+ p:[
+ P([['Да,','दा,','DA,'],['спасибо','स्पासीबा','spa-SEE-ba']],'हाँ, धन्यवाद'),
+ P([['Нет,','न्येत,','NYET,'],['спасибо','स्पासीबा','spa-SEE-ba']],'नहीं, धन्यवाद'),
+ P([['Да,','दा,','DA,'],['хорошо','ख़राशो','kha-ra-SHO']],'हाँ, ठीक है')
+ ]},
+{t:'मैं, तुम और परिवार',e:'👨‍👩‍👧',tip:'रशियन में "है / हूँ" नहीं बोलते। "Я друг" का मतलब सीधे "मैं दोस्त" यानी "मैं दोस्त हूँ" होता है।',
+ w:[
+ W('Я','या','YA',['मैं'],'🙋','n'),
+ W('Ты','ती','TY',['तू / तुम'],'🫵','n','दोस्तों, बच्चों और घर वालों से। अनजान या बड़ों से "आप" यानी Вы बोलो।'),
+ W('Он','ओन','ON',['वह (पुरुष)'],'👨','n'),
+ W('Она','अना','a-NA',['वह (स्त्री)'],'👩','n'),
+ W('Мы','मी','MY',['हम'],'👥','n'),
+ W('Вы','वी','VY',['आप'],'🧑‍💼','n','आदर के लिए, और "तुम सब" के लिए भी।'),
+ W('Мама','मामा','MA-ma',['माँ','मम्मी'],'👩‍👧','n'),
+ W('Папа','पापा','PA-pa',['पिता','पापा'],'👨‍👦','n'),
+ W('Друг','द्रूक','DROOK',['दोस्त'],'🫂','n','लड़की दोस्त को "подруга" (पद्रूगा) कहते हैं।'),
+ W('Ребёнок','रिब्योनक','ri-BYO-nak',['बच्चा'],'👶','n')
+ ],
+ p:[
+ P([['Привет,','प्रिव्येत,','pri-VYET,'],['мама','मामा','MA-ma']],'हाय, माँ'),
+ P([['Привет,','प्रिव्येत,','pri-VYET,'],['папа','पापा','PA-pa']],'हाय, पापा'),
+ P([['Спасибо,','स्पासीबा,','spa-SEE-ba,'],['мама','मामा','MA-ma']],'धन्यवाद, माँ'),
+ P([['Привет,','प्रिव्येत,','pri-VYET,'],['друг','द्रूक','DROOK']],'हाय, दोस्त')
+ ]},
+{t:'खाना और पानी',e:'🍞',tip:'बिना ज़ोर वाला "о" लगभग "अ" जैसा बोला जाता है: вода = वदा। हर शब्द में सिर्फ़ एक हिस्से पर ज़ोर होता है, जो बड़े अक्षरों में लिखा है।',
+ w:[
+ W('Вода','वदा','va-DA',['पानी','जल'],'💧','n'),
+ W('Хлеб','ख़्ल्येप','KHLYEP',['ब्रेड','पाव','डबलरोटी'],'🍞','n','रूस में रोटी की जगह यही खाते हैं। अंत का "б" = "प" जैसा बोलो।'),
+ W('Чай','चाय','CHAI',['चाय'],'🍵','n','रूस में चाय बहुत पी जाती है, अक्सर बिना दूध के, नींबू या जैम के साथ।'),
+ W('Рис','रीस','REES',['चावल'],'🍚','n'),
+ W('Еда','यिदा','yi-DA',['खाना (भोजन)'],'🍛','n'),
+ W('Молоко','मलाको','ma-la-KO',['दूध'],'🥛','n'),
+ W('Мясо','म्यासा','MYA-sa',['मांस','गोश्त'],'🥩','n'),
+ W('Рыба','रिबा','RY-ba',['मछली'],'🐟','n','ы = "इ" और "उ" के बीच की आवाज़।'),
+ W('Суп','सूप','SOOP',['सूप','शोरबा'],'🍲','n'),
+ W('Яблоко','याब्लका','YA-bla-ka',['सेब'],'🍎','n')
+ ],
+ p:[
+ P([['Вода,','वदा,','va-DA,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'पानी, कृपया'),
+ P([['Чай,','चाय,','CHAI,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'चाय, कृपया'),
+ P([['Хлеб,','ख़्ल्येप,','KHLYEP,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'ब्रेड, कृपया'),
+ P([['Рис,','रीस,','REES,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'चावल, कृपया'),
+ P([['Суп,','सूप,','SOOP,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'सूप, कृपया')
+ ]},
+{t:'चाहिए, खाना, पीना',e:'🥤',tip:'बच्चों को जैसे सिखाते हैं वैसे: "хочу" (चाहिए) + चीज़ = मुझे वह चीज़ चाहिए। Я хочу чай = मुझे चाय चाहिए।',
+ w:[
+ W('Хочу','ख़ाचू','kha-CHOO',['मुझे चाहिए','मैं चाहता/चाहती हूँ'],'💭','j','आगे खाने-पीने की चीज़ लगाओ: Я хочу чай।'),
+ W('Нужно','नूझ्ना','NOOZH-na',['ज़रूरी है','ज़रूरत है'],'📌','j'),
+ W('Можно','मोझ्ना','MOZH-na',['सकते हैं (इजाज़त)'],'🆗','j','दुकान में पूछने के लिए: Можно чай? = क्या चाय मिल सकती है?'),
+ W('Дайте','दाइते','DAI-tye',['दीजिए'],'🤲','j'),
+ W('Есть','येस्त','YEST',['खाना (क्रिया)'],'🍴','j','Я хочу есть = मुझे भूख लगी है।'),
+ W('Пить','पीत','PEET',['पीना'],'🥤','j','Я хочу пить = मुझे प्यास लगी है।'),
+ W('Купить','कूपीत','koo-PEET',['ख़रीदना'],'🛒','j'),
+ W('Вкусно','फ़्कूस्ना','FKOOS-na',['स्वादिष्ट'],'😋','a','"в" यहाँ "फ़" जैसा बोला जाता है।'),
+ W('Горячо','गर्याचो','ga-rya-CHO',['गरम'],'🔥','a'),
+ W('Холодно','ख़ोलद्ना','KHO-lad-na',['ठंडा'],'🥶','a')
+ ],
+ p:[
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['чай','चाय','CHAI']],'मुझे चाय चाहिए'),
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['хлеб','ख़्ल्येप','KHLYEP']],'मुझे ब्रेड चाहिए'),
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['есть','येस्त','YEST']],'मुझे भूख लगी है (खाना चाहिए)'),
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['пить','पीत','PEET']],'मुझे प्यास लगी है (पीना चाहिए)'),
+ P([['Дайте','दाइते','DAI-tye'],['воду,','वोदू,','VO-doo,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'पानी दीजिए, कृपया','"вода" का अंत बदलकर "воду" (वोदू) हो गया और ज़ोर पहले हिस्से पर आ गया। चाय और ब्रेड में ऐसा बदलाव नहीं होता।'),
+ P([['Можно','मोझ्ना','MOZH-na'],['чай?','चाय?','CHAI?']],'क्या चाय मिल सकती है?'),
+ P([['Нужно','नूझ्ना','NOOZH-na'],['купить','कूपीत','koo-PEET'],['хлеб','ख़्ल्येप','KHLYEP']],'ब्रेड ख़रीदनी है (ज़रूरी है)')
+ ]},
+{t:'जाना और आना',e:'🚶',tip:'रशियन में "जाना" दो तरह का है: पैदल जाओ तो идти, गाड़ी/बस/ट्रेन से जाओ तो ехать।',
+ w:[
+ W('Идти','इत्ती','it-TEE',['पैदल जाना'],'🚶','j'),
+ W('Ехать','येख़त','YE-khat',['गाड़ी से जाना'],'🚌','j'),
+ W('Приходить','प्रिख़दीत','pri-kha-DEET',['आना'],'🏃','j'),
+ W('Ждать','झ्दात','ZHDAT',['इंतज़ार करना'],'⏳','j'),
+ W('Здесь','ज़्द्येस','ZDYES',['यहाँ'],'📍','a'),
+ W('Там','ताम','TAM',['वहाँ'],'👉','a'),
+ W('Сюда','स्यूदा','syu-DA',['इधर (यहाँ की तरफ़)'],'📥','a','किसी के यहाँ की तरफ़ आने की बात हो तब।'),
+ W('Туда','तूदा','too-DA',['उधर (वहाँ की तरफ़)'],'📤','a','वहाँ की तरफ़ जाने की बात हो तब।'),
+ W('Дорога','दरोगा','da-RO-ga',['सड़क','रास्ता'],'🛣️','n','हिंदी वाले "दारोगा" से कोई लेना-देना नहीं।'),
+ W('Город','गोरत','GO-rat',['शहर'],'🏙️','n')
+ ],
+ p:[
+ P([['Я','या','YA'],['иду','इदू','ee-DOO']],'मैं (पैदल) जा रहा हूँ'),
+ P([['Я','या','YA'],['еду','येदू','YE-doo']],'मैं (गाड़ी से) जा रहा हूँ'),
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['идти','इत्ती','it-TEE']],'मैं जाना चाहता हूँ (पैदल)'),
+ P([['Я','या','YA'],['здесь','ज़्द्येस','ZDYES']],'मैं यहाँ हूँ'),
+ P([['Он','ओन','ON'],['там','ताम','TAM']],'वह वहाँ है'),
+ P([['Я','या','YA'],['иду','इदू','ee-DOO'],['туда','तूदा','too-DA']],'मैं उधर जा रहा हूँ'),
+ P([['Я','या','YA'],['жду','झ्दू','ZHDOO']],'मैं इंतज़ार कर रहा हूँ')
+ ]},
+{t:'गिनती 1 से 10',e:'🔢',tip:'"один" (एक) पुल्लिंग है। स्त्रीलिंग चीज़ के लिए "одна" और नपुंसक के लिए "одно" बोलते हैं। अभी सिर्फ़ "один" याद रखो।',
+ w:[
+ W('Один','अदीन','a-DEEN',['एक'],'1️⃣','n'),
+ W('Два','द्वा','DVA',['दो'],'2️⃣','n'),
+ W('Три','त्री','TREE',['तीन'],'3️⃣','n'),
+ W('Четыре','चितीरे','chi-TY-re',['चार'],'4️⃣','n'),
+ W('Пять','प्यात','PYAT',['पाँच'],'5️⃣','n'),
+ W('Шесть','शेस्त','SHEST',['छह'],'6️⃣','n'),
+ W('Семь','स्येम','SYEM',['सात'],'7️⃣','n'),
+ W('Восемь','वोसिम','VO-sim',['आठ'],'8️⃣','n'),
+ W('Девять','द्येविट','DYE-vit',['नौ'],'9️⃣','n'),
+ W('Десять','द्येसिट','DYE-sit',['दस'],'🔟','n')
+ ],
+ p:[
+ P([['Один','अदीन','a-DEEN'],['чай,','चाय,','CHAI,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'एक चाय, कृपया'),
+ P([['Два','द्वा','DVA'],['чая,','चाया,','CHA-ya,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'दो चाय, कृपया','2, 3, 4 के बाद शब्द का अंत बदलता है: чай से чая।'),
+ P([['Три','त्री','TREE'],['чая,','चाया,','CHA-ya,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'तीन चाय, कृपया','2, 3, 4 के बाद शब्द का अंत बदलता है: чай से чая।'),
+ P([['Один','अदीन','a-DEEN'],['хлеб,','ख़्ल्येप,','KHLYEP,'],['пожалуйста','पझालुस्ता','pa-ZHA-loo-sta']],'एक ब्रेड, कृपया')
+ ]},
+{t:'घर और चीज़ें',e:'🏠',tip:'रशियन में किताब, फ़ोन, चाबी जैसी हर चीज़ का लिंग होता है। अभी सिर्फ़ शब्द और उनकी आवाज़ पक्की करो।',
+ w:[
+ W('Дом','दोम','DOM',['घर','मकान'],'🏠','n'),
+ W('Дверь','द्व्येर','DVYER',['दरवाज़ा'],'🚪','n'),
+ W('Стол','स्तोल','STOL',['मेज़'],'🍽️','n'),
+ W('Книга','क्निगा','KNEE-ga',['किताब'],'📖','n'),
+ W('Телефон','तिलिफ़ोन','ti-li-FON',['फ़ोन'],'📱','n'),
+ W('Деньги','द्येन्गी','DYEN-gi',['पैसे'],'💵','n','यह हमेशा बहुवचन में ही बोला जाता है।'),
+ W('Машина','मशीना','ma-SHEE-na',['गाड़ी (कार)'],'🚗','n'),
+ W('Сумка','सुम्का','SOOM-ka',['बैग','थैला'],'👜','n'),
+ W('Ключ','क्ल्यूच','KLYUCH',['चाबी'],'🔑','n'),
+ W('Комната','कोम्नता','KOM-na-ta',['कमरा'],'🛏️','n')
+ ],
+ p:[
+ P([['Ключ','क्ल्यूच','KLYUCH'],['здесь','ज़्द्येस','ZDYES']],'चाबी यहाँ है'),
+ P([['Телефон','तिलिफ़ोन','ti-li-FON'],['там','ताम','TAM']],'फ़ोन वहाँ है'),
+ P([['Деньги','द्येन्गी','DYEN-gi'],['здесь','ज़्द्येस','ZDYES']],'पैसे यहाँ हैं'),
+ P([['Сумка','सुम्का','SOOM-ka'],['там','ताम','TAM']],'बैग वहाँ है'),
+ P([['Я','या','YA'],['хочу','ख़ाचू','kha-CHOO'],['купить','कूपीत','koo-PEET'],['телефон','तिलिफ़ोन','ti-li-FON']],'मुझे फ़ोन ख़रीदना है')
+ ]},
+{t:'समय और दिन',e:'🕒',tip:'"сегодня" लिखा "सेगोद्न्या" जाता है पर बोला "सिवोद्न्या" जाता है। लिखे और बोले में फ़र्क़ आम है, कान पर भरोसा करो।',
+ w:[
+ W('Сегодня','सिवोद्न्या','si-VOD-nya',['आज'],'📅','a','लिखते "г" हैं पर बोलते "व" की तरह।'),
+ W('Завтра','ज़ाफ़्त्रा','ZAF-tra',['कल (आने वाला)'],'🗓️','a'),
+ W('Сейчас','सिचास','si-CHAS',['अभी'],'⏱️','a'),
+ W('Утро','ऊत्रा','OO-tra',['सुबह'],'🌅','n'),
+ W('День','द्येन','DYEN',['दिन'],'☀️','n'),
+ W('Вечер','व्येचिर','VYE-chir',['शाम'],'🌆','n'),
+ W('Ночь','नोच','NOCH',['रात'],'🌙','n'),
+ W('Время','व्रेम्या','VRYE-mya',['समय','वक़्त'],'🕒','n'),
+ W('Рано','राना','RA-na',['जल्दी'],'🐓','a'),
+ W('Поздно','पोज़्ना','POZ-na',['देर से'],'🌃','a')
+ ],
+ p:[
+ P([['Сейчас','सिचास','si-CHAS'],['утро','ऊत्रा','OO-tra']],'अभी सुबह है'),
+ P([['Сейчас','सिचास','si-CHAS'],['ночь','नोच','NOCH']],'अभी रात है'),
+ P([['Я','या','YA'],['иду','इदू','ee-DOO'],['сейчас','सिचास','si-CHAS']],'मैं अभी जा रहा हूँ'),
+ P([['Я','या','YA'],['еду','येदू','YE-doo'],['завтра','ज़ाफ़्त्रा','ZAF-tra']],'मैं कल जाऊँगा (गाड़ी से)')
+ ]},
+{t:'सवाल और जोड़ने वाले',e:'❓',tip:'"что" लिखा है पर बोलते "श्तो" हैं। दुकान में सबसे काम का सवाल: Сколько стоит? = यह कितने का है?',
+ w:[
+ W('Что','श्तो','SHTO',['क्या'],'❓','j'),
+ W('Кто','क्तो','KTO',['कौन'],'🧐','j'),
+ W('Где','ग्दे','GDYE',['कहाँ'],'🗺️','j'),
+ W('Когда','कग्दा','kag-DA',['कब'],'📆','j'),
+ W('Почему','पचिमू','pa-chi-MOO',['क्यों'],'🤔','j'),
+ W('Как','काक','KAK',['कैसे'],'🤷','j'),
+ W('Сколько','स्कोल्का','SKOL-ka',['कितना'],'🧮','j','Сколько стоит? = यह कितने का है? (стоит = कीमत है)'),
+ W('И','ई','EE',['और'],'➕','j'),
+ W('Но','नो','NO',['लेकिन'],'⚖️','j'),
+ W('Или','ईली','EE-li',['या'],'🔀','j')
+ ],
+ p:[
+ P([['Где','ग्दे','GDYE'],['вода?','वदा?','va-DA?']],'पानी कहाँ है?'),
+ P([['Кто','क्तो','KTO'],['ты?','ती?','TY?']],'तुम कौन हो?'),
+ P([['Сколько','स्कोल्का','SKOL-ka'],['стоит?','स्तोइत?','STO-eet?']],'यह कितने का है?','"стоит" का मतलब "कीमत है"। दुकान में चीज़ की तरफ़ इशारा करके यही पूछते हैं।'),
+ P([['Хлеб','ख़्ल्येप','KHLYEP'],['и','ई','EE'],['чай','चाय','CHAI']],'ब्रेड और चाय'),
+ P([['Чай','चाय','CHAI'],['или','ईली','EE-li'],['вода?','वदा?','va-DA?']],'चाय या पानी?'),
+ P([['Почему','पचिमू','pa-chi-MOO'],['нет?','न्येत?','NYET?']],'क्यों नहीं?')
+ ]},
+{t:'बड़ा, छोटा, रंग, बहुत',e:'🎨',tip:'ये शब्द पुल्लिंग रूप में हैं (дом, город, чай, телефон के साथ चलते हैं)। स्त्रीलिंग शब्द के साथ अंत बदल जाता है, वह बाद में सीखेंगे।',
+ w:[
+ W('Большой','बलशोय','bal-SHOY',['बड़ा'],'🐘','a'),
+ W('Маленький','मालिन्किय','MA-lin-kiy',['छोटा'],'🐜','a'),
+ W('Новый','नोवी','NO-vy',['नया'],'✨','a'),
+ W('Красивый','क्रासीवी','kra-SEE-vy',['सुंदर'],'🌸','a'),
+ W('Красный','क्रास्नी','KRAS-ny',['लाल'],'🔴','a'),
+ W('Белый','ब्येली','BYE-ly',['सफ़ेद'],'⚪','a'),
+ W('Чёрный','चोर्नी','CHOR-ny',['काला'],'⚫','a','Чёрный чай = रूस में आम काली चाय।'),
+ W('Очень','ओचिन','O-chin',['बहुत (अति)'],'💯','a'),
+ W('Много','म्नोगा','MNO-ga',['बहुत सारा'],'🧺','a'),
+ W('Мало','माला','MA-la',['थोड़ा'],'🤏','a')
+ ],
+ p:[
+ P([['Очень','ओचिन','O-chin'],['вкусно','फ़्कूस्ना','FKOOS-na']],'बहुत स्वादिष्ट'),
+ P([['Очень','ओचिन','O-chin'],['холодно','ख़ोलद्ना','KHO-lad-na']],'बहुत ठंड है'),
+ P([['Очень','ओचिन','O-chin'],['горячо','गर्याचो','ga-rya-CHO']],'बहुत गरम है'),
+ P([['Чёрный','चोर्नी','CHOR-ny'],['чай','चाय','CHAI']],'काली चाय'),
+ P([['Большой','बलशोय','bal-SHOY'],['дом','दोम','DOM']],'बड़ा घर'),
+ P([['Красивый','क्रासीवी','kra-SEE-vy'],['город','गोरत','GO-rat']],'सुंदर शहर'),
+ P([['Новый','नोवी','NO-vy'],['телефон','तिलिफ़ोन','ti-li-FON']],'नया फ़ोन')
+ ]}
+];
+var LEVELS=['सुनो-समझो','बोलो','जोड़कर बोलो'];
+var TYPES={n:'नाम',j:'जोड़ने वाले',a:'आखिर वाले'};
+
+var ALL=[],BY={};
+LESSONS.forEach(function(L,li){
+  L.w.forEach(function(w,k){w.li=li;w.id=li+'-'+k;ALL.push(w);BY[w.id]=w});
+  L.p.forEach(function(p,k){p.li=li;p.id='p'+li+'-'+k;
+    p.ru=p.parts.map(function(x){return x[0]}).join(' ');
+    p.dev=p.parts.map(function(x){return x[1]}).join(' ');
+    p.hing=p.parts.map(function(x){return x[2]}).join(' ')});
+});
+/*END DATA*/
+
+/* ---------- helpers ---------- */
+var app=document.getElementById('app');
+var shuffle=function(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
+var strip=function(s){return s.replace(/[,.?!]/g,'').toLowerCase()};
+var $=function(s){return document.querySelector(s)};
+
+/* ---------- stories and combos ---------- */
+var STORIES=[
+'{d} का मतलब हाय है। यह दोस्तों, घर वालों और अपनी उम्र के लोगों से मिलते समय बोला जाता है।',
+'{d} का मतलब नमस्ते है। यह तब बोला जाता है जब आप बड़ों से या किसी से पहली बार मिल रहे हों। इसमें पहला व नहीं बोला जाता।',
+'{d} का मतलब बाय है। दोस्तों से विदा लेते समय बोला जाता है। इसे दो बार जोड़कर भी बोलते हैं, पका पका, यानी बाय बाय।',
+'{d} का मतलब हाँ है। किसी बात पर सहमति देने के लिए बोलो।',
+'{d} का मतलब नहीं है। किसी चीज़ को मना करना हो तो बोलो। नहीं, धन्यवाद कहना हो तो न्येत स्पासीबा बोलो।',
+'{d} का मतलब धन्यवाद है। कोई मदद करे, कुछ दे या कुछ बताए, हर बार बोलो।',
+'{d} का मतलब कृपया भी है और आपका स्वागत है भी। कुछ माँगते समय बोलो, और कोई धन्यवाद कहे तो जवाब में भी यही बोलो।',
+'{d} का मतलब माफ़ कीजिए है। भीड़ में रास्ता माँगने, किसी को रोकने या ग़लती होने पर बोलो।',
+'{d} का मतलब अच्छा या ठीक है। किसी बात पर हामी भरने के लिए भी बोलते हैं, जैसे ठीक है।',
+'{d} का मतलब बुरा या ख़राब है। जब कुछ अच्छा न हो, जैसे तबीयत या मौसम, तब बोलो।',
+
+'{d} का मतलब मैं है। अपने बारे में कुछ भी बोलना हो तो इसी से शुरू करो।',
+'{d} का मतलब तू या तुम है। दोस्तों, बच्चों और घर वालों से बोलते हैं। अनजान या बड़ों से आप यानी वी बोलना चाहिए।',
+'{d} का मतलब वह है, जब बात किसी पुरुष की हो। पुल्लिंग चीज़ों के लिए भी यही बोलते हैं।',
+'{d} का मतलब वह है, जब बात किसी स्त्री की हो। स्त्रीलिंग चीज़ों के लिए भी यही बोलते हैं।',
+'{d} का मतलब हम है। अपने और दूसरों के बारे में एक साथ बात करनी हो तो बोलो।',
+'{d} का मतलब आप है। बड़ों, अनजान लोगों और दुकान या दफ़्तर में आदर से बात करने के लिए बोलो। तुम सब के लिए भी यही बोला जाता है।',
+'{d} का मतलब माँ है। बच्चे प्यार से माँ को यही बुलाते हैं।',
+'{d} का मतलब पिता है। बच्चे पापा को यही बुलाते हैं, बिल्कुल हिंदी जैसा।',
+'{d} का मतलब दोस्त है, जब दोस्त लड़का हो। लड़की दोस्त को पद्रूगा बोलते हैं।',
+'{d} का मतलब बच्चा है। बहुत सारे बच्चों को द्येति कहते हैं।',
+
+'{d} का मतलब पानी है। रेस्तरां या घर में पानी माँगने के लिए बोलो। ज़ोर बाद वाले हिस्से पर है, इसलिए वदा सुनाई देता है, वोदा नहीं।',
+'{d} का मतलब ब्रेड या पाव है। रूस में रोटी की जगह लोग यही खाते हैं। दुकान में ब्रेड माँगने के लिए बोलो।',
+'{d} का मतलब चाय है। रूस में चाय बहुत पी जाती है, अक्सर बिना दूध के, नींबू या जैम के साथ। मेहमान आए तो चाय पिलाना आम बात है।',
+'{d} का मतलब चावल है। रूस में यह मांस या सब्ज़ी के साथ खाया जाता है। रेस्तरां में चावल माँगने के लिए बोलो।',
+'{d} का मतलब खाना या भोजन है। खाने की आम बात करनी हो तो बोलो।',
+'{d} का मतलब दूध है। दुकान में दूध लेना हो या चाय में दूध माँगना हो तब बोलो।',
+'{d} का मतलब मांस या गोश्त है। रेस्तरां में खाना चुनते समय काम आता है।',
+'{d} का मतलब मछली है। इसमें रि वाली आवाज़ इ और उ के बीच की होती है, मुँह थोड़ा पीछे रखकर बोलो।',
+'{d} का मतलब सूप है। रूस में दोपहर के खाने में अक्सर सूप होता है।',
+'{d} का मतलब सेब है। फल की दुकान में सेब माँगने के लिए बोलो।',
+
+'{d} का मतलब मुझे चाहिए है। इसके आगे चीज़ का नाम लगाओ, जैसे या ख़ाचू चाय, यानी मुझे चाय चाहिए।',
+'{d} का मतलब ज़रूरी है या ज़रूरत है। जब कोई काम करना ज़रूरी हो तब बोलो, जैसे नूझ्ना कूपीत ख़्ल्येप, यानी ब्रेड ख़रीदनी है।',
+'{d} का मतलब है कि क्या ऐसा करना ठीक है या हो सकता है। इजाज़त माँगने के लिए बोलो, जैसे मोझ्ना चाय, यानी क्या चाय मिल सकती है।',
+'{d} का मतलब दीजिए है। दुकान या रेस्तरां में कुछ माँगते समय आदर से बोलो, और आख़िर में पझालुस्ता जोड़ दो।',
+'{d} का मतलब खाना है, यानी खाने का काम। भूख लगी हो तो बोलो, या ख़ाचू येस्त, यानी मुझे भूख लगी है।',
+'{d} का मतलब पीना है। प्यास लगी हो तो बोलो, या ख़ाचू पीत, यानी मुझे प्यास लगी है।',
+'{d} का मतलब ख़रीदना है। बाज़ार या दुकान में कुछ लेना हो तो बोलो, जैसे या ख़ाचू कूपीत तिलिफ़ोन, यानी मुझे फ़ोन ख़रीदना है।',
+'{d} का मतलब स्वादिष्ट है। खाना पसंद आए तो तारीफ़ में बोलो। मेज़बान को सुनकर अच्छा लगता है।',
+'{d} का मतलब गरम है, जब चाय या खाना इतना गरम हो कि छूने या पीने में गरम लगे। दूसरों को सावधान करने के लिए भी बोलते हैं।',
+'{d} का मतलब ठंडा या ठंड है। मौसम या खाना ठंडा हो, दोनों के लिए बोलो। रूस की सर्दी में यह रोज़ काम आता है।',
+
+'{d} का मतलब पैदल जाना है। पैदल जा रहे हों या जाना चाहते हों तब यही बोलो।',
+'{d} का मतलब गाड़ी, बस या ट्रेन से जाना है। पैदल जाने के लिए इत्ती और सवारी से जाने के लिए येख़त बोलते हैं।',
+'{d} का मतलब आना है। किसी के पास या किसी जगह पर आने के लिए बोलो।',
+'{d} का मतलब इंतज़ार करना है। बस या किसी का इंतज़ार करते समय बोलो, जैसे या झ्दू, यानी मैं इंतज़ार कर रहा हूँ।',
+'{d} का मतलब यहाँ है। जब कोई चीज़ या आप ख़ुद पास में हों तब बोलो।',
+'{d} का मतलब वहाँ है। दूर की जगह या चीज़ की तरफ़ इशारा करते हुए बोलो।',
+'{d} का मतलब इधर है, यानी यहाँ की तरफ़। जब कोई यहाँ की तरफ़ आ रहा हो तब बोलो।',
+'{d} का मतलब उधर है, यानी वहाँ की तरफ़। जब कोई वहाँ की तरफ़ जा रहा हो तब बोलो।',
+'{d} का मतलब सड़क या रास्ता है। रास्ता पूछने या बताने में काम आता है। हिंदी वाले दारोगा से इसका कोई संबंध नहीं।',
+'{d} का मतलब शहर है। अपने शहर या किसी शहर के बारे में बात करते समय बोलो।',
+
+'{d} का मतलब एक है। दुकान में एक चीज़ माँगने के लिए बोलो, जैसे अदीन चाय, यानी एक चाय।',
+'{d} का मतलब दो है। दो चीज़ें माँगनी हों तब बोलो। दो के बाद शब्द का अंत बदल जाता है, जैसे द्वा चाया, यानी दो चाय।',
+'{d} का मतलब तीन है। तीन चीज़ें माँगने के लिए बोलो, जैसे त्री चाया, यानी तीन चाय।',
+'{d} का मतलब चार है। इसमें ती वाली आवाज़ इ और उ के बीच की होती है।',
+'{d} का मतलब पाँच है। पाँच के बाद से गिनती का नियम थोड़ा अलग हो जाता है, वह बाद में सीखेंगे।',
+'{d} का मतलब छह है। इसकी शुरुआत श जैसी आवाज़ से होती है।',
+'{d} का मतलब सात है। फ़ोन नंबर बोलते समय यह बहुत काम आता है।',
+'{d} का मतलब आठ है। पहले हिस्से पर ज़ोर देकर बोलो।',
+'{d} का मतलब नौ है। पहले हिस्से पर ज़ोर देकर बोलो।',
+'{d} का मतलब दस है। पैसे और क़ीमत बताते समय बहुत काम आता है।',
+
+'{d} का मतलब घर या मकान है। अपने घर की बात करनी हो तब बोलो।',
+'{d} का मतलब दरवाज़ा है। दरवाज़ा खोलने या बंद करने की बात करते समय बोलो।',
+'{d} का मतलब मेज़ है। रेस्तरां में मेज़ माँगने या घर में मेज़ की बात करने के लिए बोलो।',
+'{d} का मतलब किताब है। किताब पढ़ने या ख़रीदने की बात करते समय बोलो।',
+'{d} का मतलब फ़ोन है। अपना फ़ोन माँगने या ख़रीदने की बात में काम आता है।',
+'{d} का मतलब पैसे है। यह हमेशा बहुवचन में बोला जाता है। दुकान में पैसों की बात करते समय काम आता है।',
+'{d} का मतलब गाड़ी या कार है। टैक्सी या अपनी गाड़ी की बात करते समय बोलो।',
+'{d} का मतलब बैग या थैला है। सामान रखने की बात करते समय बोलो।',
+'{d} का मतलब चाबी है। चाबी खो जाए तो इसी से पूछना होगा कि चाबी कहाँ है।',
+'{d} का मतलब कमरा है। होटल या घर में कमरे की बात करते समय बोलो।',
+
+'{d} का मतलब आज है। लिखा सेगोद्न्या जाता है पर बोला सिवोद्न्या जाता है।',
+'{d} का मतलब कल है, यानी आने वाला कल। किसी काम की योजना बताने के लिए बोलो।',
+'{d} का मतलब अभी है। जब काम अभी हो रहा हो या अभी करना हो तब बोलो।',
+'{d} का मतलब सुबह है। सुबह के समय की बात करते समय बोलो।',
+'{d} का मतलब दिन है। दिन के समय या पूरे दिन की बात करने के लिए बोलो।',
+'{d} का मतलब शाम है। शाम के समय की बात करने के लिए बोलो।',
+'{d} का मतलब रात है। रात के समय की बात करने के लिए बोलो।',
+'{d} का मतलब समय या वक़्त है। समय की बात करते समय बोलो।',
+'{d} का मतलब जल्दी है। जब कोई काम समय से पहले हो तब बोलो।',
+'{d} का मतलब देर से है। जब बहुत देर हो चुकी हो तब बोलो।',
+
+'{d} का मतलब क्या है। यह लिखा चतो जाता है पर बोला श्तो जाता है। कोई चीज़ पूछने के लिए बोलो।',
+'{d} का मतलब कौन है। किसी के बारे में पूछने के लिए बोलो।',
+'{d} का मतलब कहाँ है। कोई चीज़ या जगह ढूँढ़ने के लिए पूछो, जैसे ग्दे वदा, यानी पानी कहाँ है।',
+'{d} का मतलब कब है। समय या दिन पूछने के लिए बोलो।',
+'{d} का मतलब क्यों है। कारण पूछने के लिए बोलो।',
+'{d} का मतलब कैसे है। कोई काम करने का तरीका पूछने के लिए बोलो।',
+'{d} का मतलब कितना है। दुकान में स्कोल्का स्तोइत बोलो, यानी यह कितने का है।',
+'{d} का मतलब और है। दो चीज़ें जोड़ने के लिए बोलो, जैसे ख़्ल्येप ई चाय, यानी ब्रेड और चाय।',
+'{d} का मतलब लेकिन है। दो बातों में फ़र्क़ बताने के लिए बोलो।',
+'{d} का मतलब या है। दो चीज़ों में से चुनने के लिए बोलो, जैसे चाय ईली वदा, यानी चाय या पानी।',
+
+'{d} का मतलब बड़ा है। घर, शहर या फ़ोन जैसी पुल्लिंग चीज़ों के साथ बोलो।',
+'{d} का मतलब छोटा है। छोटे बच्चे या छोटी चीज़ के साथ बोलो।',
+'{d} का मतलब नया है। जैसे नोवी तिलिफ़ोन, यानी नया फ़ोन।',
+'{d} का मतलब सुंदर है। किसी चीज़ या शहर की तारीफ़ में बोलो।',
+'{d} का मतलब लाल है। रंग बताने के लिए बोलो।',
+'{d} का मतलब सफ़ेद है। रंग बताने के लिए बोलो।',
+'{d} का मतलब काला है। रूस में काली चाय और काली ब्रेड, दोनों बहुत चलती हैं।',
+'{d} का मतलब बहुत है। किसी शब्द से पहले लगाकर उसे बढ़ाओ, जैसे ओचिन फ़्कूस्ना, यानी बहुत स्वादिष्ट।',
+'{d} का मतलब बहुत सारा है। जब मात्रा ज़्यादा हो तब बोलो।',
+'{d} का मतलब थोड़ा या कम है। जब मात्रा कम हो तब बोलो।'
+];
+var COMBOS=[
+'привет, привет|हाय हाय','здравствуйте, извините|नमस्ते, माफ़ कीजिए','пока, пока|बाय बाय','да, хорошо|हाँ, ठीक है','нет, спасибо|नहीं, धन्यवाद','спасибо, пожалуйста|धन्यवाद, आपका स्वागत है','да, пожалуйста|हाँ, कृपया','извините, пожалуйста|माफ़ कीजिए, कृपया','хорошо, спасибо|ठीक है, धन्यवाद','нет, плохо|नहीं, ख़राब है',
+'я друг|मैं दोस्त हूँ','ты друг|तुम दोस्त हो','он папа|वह पापा हैं','она мама|वह माँ हैं','мы хорошо|हम ठीक हैं','вы друг|आप दोस्त हैं','привет, мама|हाय, माँ','спасибо, папа|धन्यवाद, पापा','привет, друг|हाय, दोस्त','он ребёнок|वह बच्चा है',
+'вода, пожалуйста|पानी, कृपया','хлеб, пожалуйста|ब्रेड, कृपया','чай, пожалуйста|चाय, कृपया','рис, пожалуйста|चावल, कृपया','еда, пожалуйста|खाना, कृपया','молоко, пожалуйста|दूध, कृपया','мясо, пожалуйста|मांस, कृपया','рыба, пожалуйста|मछली, कृपया','суп, пожалуйста|सूप, कृपया','яблоко, пожалуйста|सेब, कृपया',
+'я хочу чай|मुझे चाय चाहिए','нужно купить хлеб|ब्रेड ख़रीदनी है','можно чай?|क्या चाय मिल सकती है?','дайте чай, пожалуйста|चाय दीजिए, कृपया','я хочу есть|मुझे भूख लगी है','я хочу пить|मुझे प्यास लगी है','я хочу купить хлеб|मुझे ब्रेड ख़रीदनी है','да, вкусно|हाँ, स्वादिष्ट है','да, горячо|हाँ, गरम है','здесь холодно|यहाँ ठंड है',
+'я хочу идти|मैं जाना चाहता हूँ (पैदल)','я хочу ехать|मैं जाना चाहता हूँ (गाड़ी से)','я хочу приходить сюда|मैं यहाँ आना चाहता हूँ','я жду|मैं इंतज़ार कर रहा हूँ','я здесь|मैं यहाँ हूँ','он там|वह वहाँ है','сюда, пожалуйста|इधर, कृपया','туда, пожалуйста|उधर, कृपया','где дорога?|सड़क कहाँ है?','большой город|बड़ा शहर',
+'один чай, пожалуйста|एक चाय, कृपया','два чая, пожалуйста|दो चाय, कृपया','три чая, пожалуйста|तीन चाय, कृपया','четыре чая, пожалуйста|चार चाय, कृपया','четыре, пять|चार, पाँच','пять, шесть|पाँच, छह','шесть, семь|छह, सात','семь, восемь|सात, आठ','восемь, девять|आठ, नौ','девять, десять|नौ, दस',
+'большой дом|बड़ा घर','дверь там|दरवाज़ा वहाँ है','стол здесь|मेज़ यहाँ है','книга здесь|किताब यहाँ है','новый телефон|नया फ़ोन','деньги здесь|पैसे यहाँ हैं','машина там|गाड़ी वहाँ है','сумка здесь|बैग यहाँ है','ключ здесь|चाबी यहाँ है','комната там|कमरा वहाँ है',
+'сегодня хорошо|आज अच्छा है','я еду завтра|मैं कल जाऊँगा (गाड़ी से)','сейчас утро|अभी सुबह है','доброе утро|सुप्रभात','добрый день|नमस्कार (दिन में)','добрый вечер|शुभ संध्या','спокойной ночи|शुभ रात्रि','время — деньги|समय ही पैसा है','сейчас рано|अभी जल्दी है','сейчас поздно|अभी देर हो गई है',
+'что там?|वहाँ क्या है?','кто там?|वहाँ कौन है?','где вода?|पानी कहाँ है?','когда ехать?|कब जाना है?','почему нет?|क्यों नहीं?','как хорошо!|कितना अच्छा!','сколько стоит?|यह कितने का है?','хлеб и чай|ब्रेड और चाय','да, но плохо|हाँ, लेकिन ख़राब','чай или вода?|चाय या पानी?',
+'большой телефон|बड़ा फ़ोन','маленький ребёнок|छोटा बच्चा','новый дом|नया घर','красивый город|सुंदर शहर','красный телефон|लाल फ़ोन','белый хлеб|सफ़ेद ब्रेड','чёрный хлеб|काली ब्रेड (राई वाली)','очень вкусно|बहुत स्वादिष्ट','много воды|ज़्यादा पानी','мало воды|थोड़ा पानी'
+];
+var DICT={};ALL.forEach(function(w){DICT[strip(w.ru)]=[w.dev,w.hing]});
+var INL={'стоит':['स्तोइत','STO-eet'],'чая':['चाया','CHA-ya'],'воды':['वदी','va-DY'],'доброе':['दोब्रये','DO-bra-ye'],'добрый':['दोब्री','DO-bry'],'спокойной':['स्पकोय्नय','spa-KOY-nay'],'ночи':['नोची','NO-chi'],'еду':['येदू','YE-doo'],'иду':['इदू','ee-DOO'],'жду':['झ्दू','ZHDOO'],'—':['—','—']};
+function mkCombo(li,def,n){
+  var sp=def.split('|'),toks=sp[0].split(' ');
+  var parts=toks.map(function(t,i){
+    var k=strip(t),pu=t.replace(/^[^,.?!]*/,''),d=DICT[k]||INL[k];
+    if(!d)throw new Error('combo token: '+k);
+    var ru=t;if(i===0)ru=ru.charAt(0).toUpperCase()+ru.slice(1);
+    return[ru,d[0]+pu,d[1]+pu];
+  });
+  var p={li:li,parts:parts,hi:sp[1],note:'',id:'c'+n};
+  p.ru=parts.map(function(x){return x[0]}).join(' ');
+  p.dev=parts.map(function(x){return x[1]}).join(' ');
+  p.hing=parts.map(function(x){return x[2]}).join(' ');
+  return p;
+}
+ALL.forEach(function(w,i){w.story=STORIES[i].replace(/\{d\}/g,w.dev);w.combo=mkCombo(w.li,COMBOS[i],i)});
+
+/* ---------- storage ---------- */
+var LS='rusgo.v1',store={xp:0,streak:0,last:'',done:{}};
+try{var raw=localStorage.getItem(LS);if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){store.xp=o.xp|0;store.streak=o.streak|0;store.last=o.last||'';store.done=o.done||{}}}}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+function isDone(li,k){return !!(store.done[li]&&store.done[li][k])}
+function markDone(li,lv){if(!store.done[li])store.done[li]=[false,false,false];store.done[li][lv-1]=true}
+function lessonCount(li){return [0,1,2].filter(function(k){return isDone(li,k)}).length}
+function unlocked(li){return li===0||lessonCount(li-1)>0}
+function touch(){var t=new Date().toDateString();if(store.last!==t){var y=new Date(Date.now()-864e5).toDateString();store.streak=(store.last===y)?store.streak+1:1;store.last=t}}
+
+/* ---------- speech ---------- */
+var NAT=(typeof window.RusGoNative!=='undefined');
+var hasTTS=NAT||(('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window));
+var voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){}}
+if(hasTTS){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
+function voiceFor(l){return voices.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(l)===0})[0]||null}
+var toastT,hinted=false;
+function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3600)}
+function say(text,slow,l){
+  l=l||'ru';
+  if(NAT){try{RusGoNative.speak(text,l,slow?0.5:0.85)}catch(e){}return}
+  if(!hasTTS){toast('इस ब्राउज़र में आवाज़ की सुविधा नहीं है। ऐप को Chrome में इंस्टॉल करके खोलो।');return}
+  try{
+    speechSynthesis.cancel();
+    setTimeout(function(){
+      var u=new SpeechSynthesisUtterance(text),started=false;
+      u.lang=(l==='hi')?'hi-IN':'ru-RU';var v=voiceFor(l);if(v)u.voice=v;u.rate=slow?0.5:0.85;
+      u.onstart=function(){started=true};
+      speechSynthesis.speak(u);
+      if(!hinted)setTimeout(function(){if(!started&&!hinted){hinted=true;toast('आवाज़ शुरू नहीं हुई। ऐप को Chrome में इंस्टॉल करके खोलो। Claude के अंदर आवाज़ नहीं चलती। फ़ोन में रशियन आवाज़ भी चाहिए।')}},3000);
+    },60);
+  }catch(e){}
+}
+
+/* ---------- play all (background) ---------- */
+var PA={on:false,paused:false,idx:0,run:0,wake:false},keepEl=null,wl=null;
+function silentUrl(){
+  var n=8000,buf=new Uint8Array(44+n),dv=new DataView(buf.buffer);
+  function s(o,t){for(var i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))}
+  s(0,'RIFF');dv.setUint32(4,36+n,true);s(8,'WAVE');s(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);s(36,'data');dv.setUint32(40,n,true);
+  for(var i=0;i<n;i++)buf[44+i]=128+(i%2?1:-1);
+  var b='';for(var j=0;j<buf.length;j++)b+=String.fromCharCode(buf[j]);
+  return 'data:audio/wav;base64,'+btoa(b);
+}
+function startKeep(){try{if(!keepEl){keepEl=new Audio(silentUrl());keepEl.loop=true;keepEl.volume=0.05}var pr=keepEl.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function stopKeep(){try{if(keepEl)keepEl.pause()}catch(e){}}
+function msSetup(){try{var ms=navigator.mediaSession;if(!ms)return;
+  ms.setActionHandler('play',function(){paStart(PA.idx)});
+  ms.setActionHandler('pause',function(){paPause()});
+  ms.setActionHandler('nexttrack',function(){paSkip(1)});
+  ms.setActionHandler('previoustrack',function(){paSkip(-1)});
+}catch(e){}}
+function msMeta(w){try{if(navigator.mediaSession&&window.MediaMetadata){
+  navigator.mediaSession.metadata=new MediaMetadata({title:w.ru+' · '+w.m[0],artist:'RusGo · पाठ '+(w.li+1),album:'100 रशियन शब्द'});
+  navigator.mediaSession.playbackState=PA.paused?'paused':'playing'}}catch(e){}}
+function setWake(on){try{
+  if(NAT){RusGoNative.keepScreenOn(!!on);return}
+  if(on&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){wl=null})}
+  else if(wl){wl.release();wl=null}
+}catch(e){wl=null}}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function speakAsync(text,l,rate){
+  return new Promise(function(res){
+    var done=false,tm;
+    function fin(){if(!done){done=true;clearTimeout(tm);res()}}
+    try{
+      var u=new SpeechSynthesisUtterance(text);u.lang=(l==='hi')?'hi-IN':'ru-RU';
+      var v=voiceFor(l);if(v)u.voice=v;u.rate=rate;u.onend=fin;u.onerror=fin;
+      tm=setTimeout(fin,text.length*260+7000);
+      speechSynthesis.speak(u);
+    }catch(e){fin()}
+  });
+}
+function meanSpeak(w){return w.m[0].replace(/[()]/g,' ').replace(/\s*\/\s*/g,' या ')}
+function alive(run){return PA.on&&!PA.paused&&PA.run===run}
+async function paLoop(run){
+  while(alive(run)){
+    var w=ALL[PA.idx];mark();renderMP();msMeta(w);
+    var steps=[[w.ru,'ru',0.85],[w.ru,'ru',0.65],['मतलब '+meanSpeak(w),'hi',0.9],[w.story,'hi',0.9]];
+    for(var k=0;k<steps.length;k++){
+      if(!alive(run))return;
+      await speakAsync(steps[k][0],steps[k][1],steps[k][2]);
+      if(!alive(run))return;
+      await sleep(350);
+    }
+    await sleep(500);
+    if(!alive(run))return;
+    PA.idx=(PA.idx+1)%ALL.length;
+  }
+}
+function paStart(i){
+  if(!hasTTS){toast('इस ब्राउज़र में आवाज़ की सुविधा नहीं है। ऐप को Chrome में इंस्टॉल करके खोलो।');return}
+  if(typeof i==='number')PA.idx=((i%ALL.length)+ALL.length)%ALL.length;
+  PA.on=true;PA.paused=false;PA.run++;
+  if(NAT){try{if(!PA.sent){RusGoNative.setPlaylist(JSON.stringify(ALL.map(function(w){return {r:w.ru,m:'मतलब '+meanSpeak(w),s:w.story,t:w.ru+' · '+w.m[0]}})));PA.sent=true}RusGoNative.play(PA.idx)}catch(e){}renderMP();mark();return}
+  try{speechSynthesis.cancel()}catch(e){}
+  startKeep();msSetup();renderMP();
+  var r=PA.run;setTimeout(function(){if(PA.run===r)paLoop(r)},120);
+}
+function paPause(){PA.paused=true;PA.run++;if(NAT){try{RusGoNative.pause()}catch(e){}renderMP();mark();return}try{speechSynthesis.cancel()}catch(e){}stopKeep();try{if(navigator.mediaSession)navigator.mediaSession.playbackState='paused'}catch(e){}renderMP();mark()}
+function paSkip(d){PA.idx=(PA.idx+d+ALL.length)%ALL.length;if(PA.on&&!PA.paused)paStart(PA.idx);else{renderMP();mark()}}
+function paStop(){PA.on=false;PA.paused=false;PA.run++;if(NAT){try{RusGoNative.stop();RusGoNative.keepScreenOn(false)}catch(e){}PA.wake=false;renderMP();mark();return}try{speechSynthesis.cancel()}catch(e){}stopKeep();setWake(false);PA.wake=false;renderMP();mark()}
+function mark(){
+  var o=document.querySelector('.wcard.playing');if(o&&o.classList)o.classList.remove('playing');
+  if(!PA.on)return;
+  var c=document.getElementById('wc-'+ALL[PA.idx].id);
+  if(c&&c.classList){c.classList.add('playing');if(V.screen==='home'&&V.tab==='words'&&!PA.paused&&c.scrollIntoView){try{c.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}}
+}
+function syncBtn(){var b=document.querySelector('.playall');if(b&&b.classList){var pl=PA.on&&!PA.paused;b.textContent=pl?'⏸️':'🔊';b.classList.toggle('on',pl)}}
+function renderMP(){
+  var el=document.getElementById('mp');if(!el)return;
+  if(!PA.on||V.screen==='play'||V.screen==='result'){el.hidden=true;el.innerHTML='';syncBtn();return}
+  var w=ALL[PA.idx];
+  el.className='mp'+(V.screen==='lesson'?' up':'');el.hidden=false;
+  el.innerHTML='<div class="mpt"><b>'+w.ru+'</b> <span>'+w.m[0]+'</span><small>'+(PA.idx+1)+' / 100'+(PA.paused?' · रुका है':' · चल रहा है')+'</small></div><div class="mpb"><button data-act="pa-prev" aria-label="पिछला शब्द">⏮️</button><button data-act="pa-toggle" aria-label="चलाओ या रोको">'+(PA.paused?'▶️':'⏸️')+'</button><button data-act="pa-next" aria-label="अगला शब्द">⏭️</button><button data-act="pa-wake" class="'+(PA.wake?'on':'')+'" aria-label="स्क्रीन चालू रखो">🔆</button><button data-act="pa-stop" aria-label="बंद करो">✕</button></div>';
+  syncBtn();
+}
+
+/* ---------- views ---------- */
+var V={screen:'home',tab:'learn',li:0,wtab:'all',q:''},S=null;
+
+function wordCard(w){
+  return '<div class="wcard" id="wc-'+w.id+'"><div class="wemo">'+w.emo+'</div><div class="wtxt"><div class="ru">'+w.ru+'</div>'+
+  '<div class="pr">'+w.dev+' · <span>'+w.hing+'</span></div>'+
+  '<div class="mn">मतलब: <b>'+w.m[0]+'</b>'+w.m.slice(1).map(function(x){return ', '+x}).join('')+'</div>'+
+  '<div class="nt story">📖 '+w.story+'</div>'+
+  '<button class="cmb" data-sayt="'+w.combo.ru+'">🧩 जोड़कर: <b>'+w.combo.ru+'</b> = '+w.combo.hi+' 🔊</button></div>'+
+  '<div class="wbtn"><button class="rb" data-say="'+w.id+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slow="'+w.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+}
+function dots(li){return [0,1,2].map(function(k){return '<i class="'+(isDone(li,k)?'on':'')+'"></i>'}).join('')}
+function topbar(){return '<div class="top"><div class="logo">R</div><div class="brand">RusGo</div><div class="sp"></div><div class="pill fire">🔥 '+store.streak+'</div><div class="pill star">⭐ '+store.xp+'</div></div>'}
+function learnedWords(){return ALL.filter(function(w){return isDone(w.li,0)})}
+function wordsList(q){
+  q=(q||'').trim().toLowerCase();var h='';
+  LESSONS.forEach(function(L,li){
+    var ws=L.w.filter(function(w){return !q||[w.ru,w.dev,w.hing].concat(w.m).join(' ').toLowerCase().indexOf(q)>-1});
+    if(ws.length)h+='<div class="sec">पाठ '+(li+1)+' · '+L.t+'</div>'+ws.map(wordCard).join('');
+  });
+  return h||'<div class="empty">कोई शब्द नहीं मिला 🔍</div>';
+}
+
+function home(){
+  var n=learnedWords().length;
+  var h='<div class="wrap">'+topbar()+'<div class="seg">'+
+   [['learn','📚 सीखो'],['review','🔁 दोहराओ'],['words','🔤 शब्द-सूची']].map(function(t){return '<button data-tab="'+t[0]+'" class="'+(V.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
+  if(V.tab==='learn'){
+    LESSONS.forEach(function(L,i){
+      var lk=!unlocked(i),dn=lessonCount(i)===3;
+      h+='<button class="lcard '+(lk?'lock':'')+(dn?' done':'')+'" data-open="'+i+'"><div class="lemo">'+L.e+'</div><div class="ltx"><div class="lt1">पाठ '+(i+1)+'</div><div class="lt2">'+L.t+'</div><div class="dots">'+dots(i)+'</div></div><div class="lgo">'+(lk?'🔒':dn?'✅':'▶️')+'</div></button>';
+    });
+  }else if(V.tab==='review'){
+    h+='<div class="card center"><div class="big">🔁</div><h2>दोहराओ</h2><p class="mut">जो शब्द सीख लिए हैं, उन्हें फिर से पक्का करो।</p>'+
+    (n?'<button class="btn" data-act="review">दोहराना शुरू करो ('+n+' शब्द)</button>':'<p class="mut">पहले किसी पाठ का लेवल 1 पूरा करो।</p>')+'</div>';
+  }else{
+    var pl=PA.on&&!PA.paused;
+    h+='<div class="wrow"><input id="q" class="search" type="search" placeholder="शब्द खोजो" value="'+V.q.replace(/"/g,'')+'"><button class="playall'+(pl?' on':'')+'" data-act="pa-toggle" aria-label="सभी शब्द सुनो">'+(pl?'⏸️':'🔊')+'</button></div><div class="mut cap">🔊 दबाओ: शब्द, मतलब और कहानी लगातार चलेंगे। 100 शब्द के बाद फिर शुरू से।</div><div id="wl">'+wordsList(V.q)+'</div>';
+  }
+  h+='</div>';
+  app.innerHTML=h;
+}
+
+function lesson(){
+  var L=LESSONS[V.li];
+  var present=['n','j','a'].filter(function(t){return L.w.some(function(w){return w.t===t})});
+  var showTabs=present.length>1;
+  if(!showTabs||(V.wtab!=='all'&&present.indexOf(V.wtab)<0))V.wtab='all';
+  var ws=L.w.filter(function(w){return V.wtab==='all'||w.t===V.wtab});
+  var next=[0,1,2].filter(function(k){return !isDone(V.li,k)})[0];
+  var nlv=(next===undefined)?1:next+1;
+  var h='<div class="wrap">'+topbar()+
+  '<div class="lhead"><div class="lh1"><div class="ltx"><div class="lt1">पाठ '+(V.li+1)+' '+L.e+'</div><h1>'+L.t+'</h1></div><button class="back" data-act="home" aria-label="वापस">←</button></div>'+
+  '<div class="lvls">'+LEVELS.map(function(n,k){return '<button class="lv '+(isDone(V.li,k)?'ok':'')+'" data-start="'+(k+1)+'"><b>'+(k+1)+'</b><span>'+n+'</span><span>'+(isDone(V.li,k)?'✅':'▶️')+'</span></button>'}).join('')+'</div>';
+  if(showTabs){h+='<div class="tabs"><button data-wtab="all" class="'+(V.wtab==='all'?'on':'')+'">सभी</button>'+present.map(function(t){return '<button data-wtab="'+t+'" class="'+(V.wtab===t?'on':'')+'">'+TYPES[t]+'</button>'}).join('')+'</div>'}
+  h+='</div>';
+  if(L.tip)h+='<div class="tip">💡 '+L.tip+'</div>';
+  h+=ws.map(wordCard).join('');
+  h+='<div class="sec">जोड़कर बोलने वाले वाक्य</div>';
+  h+=L.p.map(function(p){
+    return '<div class="wcard"><div class="wemo">🗣️</div><div class="wtxt"><div class="ru">'+p.ru+'</div><div class="pr">'+p.dev+' · <span>'+p.hing+'</span></div><div class="mn">मतलब: <b>'+p.hi+'</b></div>'+(p.note?'<div class="nt">💡 '+p.note+'</div>':'')+'</div><div class="wbtn"><button class="rb" data-sayt="'+p.ru+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slowt="'+p.ru+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+  }).join('');
+  h+='</div><div class="bar"><div><button class="btn" data-start="'+nlv+'">'+(next===undefined?'फिर से लेवल 1 करो':'लेवल '+nlv+' शुरू करें')+'</button></div></div>';
+  app.innerHTML=h;
+}
+
+/* ---------- quiz building ---------- */
+var MODES=['see','hear','rev'];
+function qChoose(w,mode,pool){
+  var others=shuffle(pool.filter(function(x){return x.id!==w.id&&x.m[0]!==w.m[0]})).slice(0,3);
+  return{k:'choose',mode:mode,w:w,opts:shuffle([w].concat(others))};
+}
+function qBuild(p,mode){
+  var keys=p.parts.map(function(x){return strip(x[0])});
+  var chips=p.parts.map(function(x){return{key:strip(x[0]),ru:strip(x[0]),dev:strip(x[1])}});
+  var pool=ALL.filter(function(w){return w.li<=p.li&&keys.indexOf(strip(w.ru))<0});
+  shuffle(pool).slice(0,2).forEach(function(w){chips.push({key:strip(w.ru),ru:strip(w.ru),dev:strip(w.dev)})});
+  chips=shuffle(chips);chips.forEach(function(c,i){c.id=i});
+  return{k:'build',mode:mode,p:p,keys:keys,bank:chips};
+}
+function queueFor(li,lv){
+  var L=LESSONS[li],q;
+  if(lv===1){
+    q=L.w.map(function(w,i){return qChoose(w,MODES[i%3],L.w)});
+    var second=shuffle(L.w.map(function(w,i){return[w,i]})).slice(0,6).map(function(x){return qChoose(x[0],MODES[(x[1]+1)%3],L.w)});
+    return q.concat(second);
+  }
+  if(lv===2){
+    q=[];L.w.forEach(function(w){q.push({k:'speak',w:w});q.push({k:'speak',p:w.combo,combo:true})});
+    return q;
+  }
+  var pool=L.p.concat(L.w.map(function(w){return w.combo}));
+  return shuffle(pool).slice(0,6).map(function(p,i){return qBuild(p,i%2?'hear':'read')});
+}
+function reviewQueue(){
+  var pool=learnedWords(),lis={};pool.forEach(function(w){lis[w.li]=1});
+  var q=shuffle(pool).slice(0,12).map(function(w,i){return qChoose(w,MODES[i%3],pool)});
+  var ph=[];ALL.forEach(function(w){if(lis[w.li])ph.push(w.combo)});
+  LESSONS.forEach(function(L,li){if(lis[li])ph=ph.concat(L.p)});
+  q=q.concat(shuffle(ph).slice(0,4).map(function(p,i){return qBuild(p,i%2?'hear':'read')}));
+  return q;
+}
+function startPlay(kind,li,lv){
+  paStop();
+  var q=kind==='review'?reviewQueue():queueFor(li,lv);
+  if(!q.length){toast('पहले किसी पाठ का लेवल 1 पूरा करो।');return}
+  S={kind:kind,li:li,lv:lv,q:q,i:0,hearts:5,xp:0,good:0,bad:0,done:0,total:q.length,state:'ask',sel:null,ok:null,ans:[],shown:-1};
+  V.screen='play';renderPlay();enter();
+}
+
+/* ---------- play rendering ---------- */
+function curText(q){return q.k==='speak'?(q.w?q.w.ru:q.p.ru):q.k==='choose'?q.w.ru:q.p.ru}
+function enter(){
+  var q=S.q[S.i];if(!q)return;
+  if(q.k==='choose'&&(q.mode==='see'||q.mode==='hear'))setTimeout(function(){say(q.w.ru)},300);
+  if(q.k==='build'&&q.mode==='hear')setTimeout(function(){say(q.p.ru)},300);
+  if(q.k==='speak')setTimeout(function(){say(curText(q))},300);
+}
+function chipHtml(c,kind,ghost){
+  return '<button class="chip'+(ghost?' ghost':'')+'" '+(kind==='ans'?'data-ans':'data-chip')+'="'+c.id+'"'+((ghost||S.state==='fb')?' disabled':'')+'><b>'+c.ru+'</b><i>'+c.dev+'</i></button>';
+}
+function bodyHtml(q){
+  var h='';
+  if(q.k==='choose'){
+    var w=q.w,fb=S.state==='fb';
+    var opt=function(o,i){
+      var cls='opt';if(fb){if(o.id===w.id)cls+=' ok';else if(S.sel===i)cls+=' bad'}else if(S.sel===i)cls+=' sel';
+      var inner=q.mode==='rev'?'<div class="o1">'+o.ru+'</div><div class="o2">'+o.dev+'</div>':o.m[0];
+      return '<button class="'+cls+'" data-opt="'+i+'"'+(fb?' disabled':'')+'>'+inner+'</button>';
+    };
+    if(q.mode==='see'){
+      h+='<span class="tag p">🔤 नया शब्द</span><h2>सही मतलब चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div><div class="ruBig">'+w.ru+'</div><div class="hl">'+w.hing+'</div><div class="hl2">'+w.dev+'</div></div></div>';
+    }else if(q.mode==='hear'){
+      h+='<span class="tag b">👂 सुनो</span><h2>क्या सुना? मतलब चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div class="mini"><button class="rb slow" data-slow="'+w.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+    }else{
+      h+='<span class="tag g">🇷🇺 रशियन चुनो</span><h2>रशियन में क्या कहते हैं?</h2><div class="prompt"><div class="wemo" style="width:56px;height:56px;font-size:30px;align-self:center">'+w.emo+'</div><div class="mbig">'+w.m[0]+'</div></div>';
+    }
+    h+='<div class="opts g2">'+q.opts.map(opt).join('')+'</div>';
+  }else if(q.k==='speak'){
+    if(q.w){var w2=q.w;
+      h+='<span class="tag b">🎤 बोलो</span><h2>सुनो, फिर ज़ोर से बोलो</h2><div class="speakcard"><div class="se">'+w2.emo+'</div><div class="ruBig">'+w2.ru+'</div><div class="hl">'+w2.hing+'</div><div class="hl2">'+w2.dev+'</div><div class="mn">मतलब: <b style="color:var(--gt)">'+w2.m[0]+'</b></div><div class="mini2"><button class="rb" data-say="'+w2.id+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slow="'+w2.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+    }else{var p=q.p;
+      h+='<span class="tag g">🧩 जोड़कर बोलो</span><h2>शब्द जोड़कर बोलो</h2><div class="speakcard"><div class="se">🗣️</div><div class="ruBig" style="font-size:28px">'+p.ru+'</div><div class="hl">'+p.hing+'</div><div class="hl2">'+p.dev+'</div><div class="mn">मतलब: <b style="color:var(--gt)">'+p.hi+'</b></div><div class="parts">'+p.parts.map(function(x){return '<button data-sayt="'+strip(x[0])+'"><b>'+strip(x[0])+'</b><i>'+strip(x[1])+'</i></button>'}).join('')+'</div><div class="mini2"><button class="rb" data-sayt="'+p.ru+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slowt="'+p.ru+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+    }
+    h+='<div class="steps"><div>1️⃣ 🔊 दबाकर सुनो</div><div>2️⃣ 🐢 से धीरे-धीरे सुनो</div><div>3️⃣ ज़ोर से तीन बार बोलो</div></div>';
+  }else{
+    var pp=q.p;
+    if(q.mode==='read'){
+      h+='<span class="tag g">🧩 वाक्य जोड़ो</span><h2>इसे रशियन में जोड़ो</h2><div class="bubble">'+pp.hi+'</div>';
+    }else{
+      h+='<span class="tag b">👂 सुनकर जोड़ो</span><h2>जो सुना वही जोड़ो</h2><div class="prompt"><button class="spk" data-sayt="'+pp.ru+'" aria-label="सुनो">🔊</button><div class="mini"><button class="rb slow" data-slowt="'+pp.ru+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+    }
+    h+='<div class="ansbox">'+S.ans.map(function(id){return chipHtml(q.bank[id],'ans')}).join('')+'</div><div class="bank">'+q.bank.map(function(c){return chipHtml(c,'bank',S.ans.indexOf(c.id)>-1)}).join('')+'</div>';
+  }
+  return h;
+}
+function footHtml(q){
+  if(q.k==='speak')return '<div class="pin row2"><button class="btn sec" data-act="replay">🔊 फिर से सुनो</button><button class="btn cmp" data-act="heard">मैंने बोल दिया ✅</button></div>';
+  if(S.state==='ask'){
+    var can=q.k==='choose'?S.sel!==null:S.ans.length>0;
+    return '<div class="pin"><button class="btn cmp" data-act="check"'+(can?'':' disabled')+'>जाँचो</button></div>';
+  }
+  var ok=S.ok,txt;
+  if(q.k==='choose'){var w=q.w;txt='<div class="fs1">'+w.ru+' = '+w.m[0]+'</div><div class="fs2">🧩 '+w.combo.ru+' = '+w.combo.hi+'</div>'}
+  else{var p=q.p;txt='<div class="fs1">'+p.ru+'</div><div class="fs2">'+p.hi+'</div>'}
+  return '<div class="pin"><div class="fbrow"><div class="fbt"><div class="ft">'+(ok?'🎉 शाबाश!':'❌ सही जवाब:')+'</div>'+txt+'</div><button class="rb sm" data-sayt="'+curText(q)+'" aria-label="सुनो">🔊</button></div><button class="btn cmp'+(ok?'':' red')+'" data-act="next">'+(ok?'आगे बढ़ो':'समझ गया')+'</button></div>';
+}
+function renderPlay(){
+  var q=S.q[S.i];
+  var pct=Math.min(100,Math.round(S.done/S.total*100));
+  var cls=(S.state==='fb'&&q&&q.k!=='speak')?(S.ok?'ok':'bad'):'';
+  var keep=document.querySelector('.pbody');var st=(keep&&S.shown===S.i)?keep.scrollTop:0;
+  S.shown=S.i;
+  app.innerHTML='<div class="play"><div class="ptop"><div class="pin"><button class="x" data-act="exit" aria-label="बंद करो">✕</button><div class="pbar"><i style="width:'+pct+'%"></i></div><div class="hearts">❤️ '+S.hearts+'</div></div></div><div class="pbody"><div class="pin pop">'+bodyHtml(q)+'</div></div><div class="pfoot '+cls+'">'+footHtml(q)+'</div></div>';
+  var nb=document.querySelector('.pbody');if(nb)nb.scrollTop=st;
+}
+
+/* ---------- play logic ---------- */
+function check(){
+  var q=S.q[S.i],ok;
+  if(q.k==='choose')ok=q.opts[S.sel].id===q.w.id;
+  else ok=S.ans.map(function(id){return q.bank[id].key}).join(' ')===q.keys.join(' ');
+  S.state='fb';S.ok=ok;
+  if(ok){S.good++;S.xp+=10;S.done++}
+  else{S.bad++;S.hearts--;if(!q.re){S.q.push(Object.assign({},q,{re:true,sel:null}));S.total++}}
+  renderPlay();
+  if(ok&&(q.k==='build'||(q.k==='choose'&&q.mode==='rev')))say(curText(q));
+}
+function advance(){
+  S.i++;S.state='ask';S.sel=null;S.ok=null;S.ans=[];
+  if(S.i>=S.q.length){finish();return}
+  renderPlay();enter();
+}
+function next(){
+  if(S.hearts<=0){fail();return}
+  advance();
+}
+function finish(){
+  var bonus=20;S.xp+=bonus;
+  store.xp+=S.xp;
+  if(S.kind==='level')markDone(S.li,S.lv);
+  touch();save();
+  V.screen='result';
+  var total=S.good+S.bad;var acc=total?Math.round(S.good/total*100):100;
+  var more=(S.kind==='level'&&S.lv<3);
+  app.innerHTML='<div class="play"><div class="pbody"><div class="pin result pop"><div class="big">🏆</div><h2>'+(S.kind==='review'?'दोहराना पूरा!':'लेवल '+S.lv+' पूरा!')+'</h2><p class="mut">बहुत बढ़िया, ऐसे ही रोज़ थोड़ा-थोड़ा बोलते रहो।</p><div class="stats"><div class="stat">+'+S.xp+'<span>अंक</span></div><div class="stat">'+acc+'%<span>सही</span></div><div class="stat">🔥 '+store.streak+'<span>दिन</span></div></div></div></div><div class="pfoot"><div class="pin"><button class="btn" data-act="'+(more?'nextlv':'leave')+'">'+(more?'अगला लेवल':'आगे बढ़ो')+'</button>'+(more?'<div style="height:10px"></div><button class="btn sec" data-act="leave">पाठ पर वापस जाओ</button>':'')+'</div></div></div>';
+}
+function fail(){
+  V.screen='result';
+  app.innerHTML='<div class="play"><div class="pbody"><div class="pin result pop"><div class="big">💔</div><h2>दिल ख़त्म हो गए</h2><p class="mut">कोई बात नहीं। शब्द एक बार और सुनो, फिर नए सिरे से कोशिश करो।</p></div></div><div class="pfoot"><div class="pin"><button class="btn" data-act="retry">फिर से कोशिश करो</button><div style="height:10px"></div><button class="btn sec" data-act="leave">शब्द दोबारा देखो</button></div></div></div>';
+}
+function render(){
+  if(V.screen==='home')home();else if(V.screen==='lesson')lesson();
+  renderMP();mark();
+}
+function leave(){V.screen=(S&&S.kind==='level')?'lesson':'home';render();window.scrollTo(0,0)}
+window.nativeState=function(idx,playing,on){PA.idx=idx;PA.on=!!on;PA.paused=!!on&&!playing;renderMP();mark()};
+window.nativeBack=function(){
+  if(V.screen==='play'){V.screen=(S&&S.kind==='level')?'lesson':'home';render();window.scrollTo(0,0);return true}
+  if(V.screen==='result'){leave();return true}
+  if(V.screen==='lesson'){V.screen='home';render();window.scrollTo(0,0);return true}
+  if(V.screen==='home'&&V.tab!=='learn'){V.tab='learn';render();window.scrollTo(0,0);return true}
+  return false};
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-say],[data-slow],[data-sayt],[data-slowt],[data-open],[data-tab],[data-wtab],[data-start],[data-act],[data-opt],[data-chip],[data-ans]');
+  if(!t)return;
+  var d=t.dataset;
+  if(d.say){say(BY[d.say].ru,false);return}
+  if(d.slow){say(BY[d.slow].ru,true);return}
+  if(d.sayt!==undefined){say(d.sayt,false);return}
+  if(d.slowt!==undefined){say(d.slowt,true);return}
+  if(d.open!==undefined){var i=+d.open;if(!unlocked(i)){toast('पहले पिछले पाठ का कोई एक लेवल पूरा करो 🔒');return}V.li=i;V.wtab='all';V.screen='lesson';render();window.scrollTo(0,0);return}
+  if(d.tab){V.tab=d.tab;render();return}
+  if(d.wtab){V.wtab=d.wtab;render();return}
+  if(d.start){startPlay('level',V.li,+d.start);return}
+  if(d.opt!==undefined){if(S.state!=='ask')return;S.sel=+d.opt;var q=S.q[S.i];if(q.mode==='rev')say(q.opts[S.sel].ru);renderPlay();return}
+  if(d.chip!==undefined){if(S.state!=='ask')return;S.ans.push(+d.chip);var qc=S.q[S.i];say(qc.bank[+d.chip].ru);renderPlay();return}
+  if(d.ans!==undefined){if(S.state!=='ask')return;S.ans=S.ans.filter(function(x){return x!==+d.ans});renderPlay();return}
+  var a=d.act;
+  if(a==='home'){V.screen='home';render();window.scrollTo(0,0)}
+  else if(a==='review'){startPlay('review',0,0)}
+  else if(a==='check'){if(!t.disabled)check()}
+  else if(a==='next'){next()}
+  else if(a==='heard'){S.good++;S.xp+=5;S.done++;advance()}
+  else if(a==='replay'){say(curText(S.q[S.i]),false)}
+  else if(a==='exit'){V.screen=(S.kind==='level')?'lesson':'home';try{speechSynthesis.cancel()}catch(x){}render()}
+  else if(a==='retry'){startPlay(S.kind,S.li,S.lv)}
+  else if(a==='nextlv'){startPlay('level',S.li,S.lv+1)}
+  else if(a==='leave'){leave()}
+  else if(a==='pa-toggle'){if(!PA.on||PA.paused)paStart(PA.idx);else paPause()}
+  else if(a==='pa-prev'){paSkip(-1)}
+  else if(a==='pa-next'){paSkip(1)}
+  else if(a==='pa-stop'){paStop()}
+  else if(a==='pa-wake'){PA.wake=!PA.wake;setWake(PA.wake);renderMP()}
+});
+document.addEventListener('input',function(e){
+  if(e.target&&e.target.id==='q'){V.q=e.target.value;var l=$('#wl');if(l)l.innerHTML=wordsList(V.q);mark()}
+});
+document.addEventListener('visibilitychange',function(){
+  try{if(document.visibilityState==='visible'&&PA.on&&PA.wake)setWake(true)}catch(e){}
+});
+
+render();
+})();
+</script>
+
+</body>
+</html>
