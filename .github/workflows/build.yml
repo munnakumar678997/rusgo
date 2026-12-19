@@ -232,7 +232,7 @@ jobs:
               }
 
               private void initTts() {
-                  tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                  tts = SpeechService.makeTts(this, new TextToSpeech.OnInitListener() {
                       @Override
                       public void onInit(int status) {
                           ttsReady = (status == TextToSpeech.SUCCESS);
@@ -274,7 +274,8 @@ jobs:
                           @Override
                           public void run() {
                               if (!ttsReady) return;
-                              tts.setLanguage("hi".equals(lang) ? new Locale("hi", "IN") : new Locale("ru", "RU"));
+                              SpeechService.applyVoice(tts, "hi".equals(lang) ? new Locale("hi", "IN") : new Locale("ru", "RU"));
+                              tts.setPitch(1.0f);
                               tts.setSpeechRate(rate);
                               tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u" + System.nanoTime());
                           }
@@ -290,7 +291,7 @@ jobs:
                               JSONObject o = a.getJSONObject(i);
                               SpeechService.Item it = new SpeechService.Item();
                               it.ru = o.getString("r");
-                              it.mean = o.getString("m");
+                              it.closing = o.getString("c");
                               it.story = o.getString("s");
                               it.title = o.getString("t");
                               l.add(it);
@@ -385,7 +386,7 @@ jobs:
           public class SpeechService extends Service {
               public static class Item {
                   public String ru = "";
-                  public String mean = "";
+                  public String closing = "";
                   public String story = "";
                   public String title = "";
               }
@@ -440,7 +441,7 @@ jobs:
                       acquire();
                       broadcast();
                       if (tts == null) {
-                          tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                          tts = makeTts(this, new TextToSpeech.OnInitListener() {
                               @Override
                               public void onInit(int st) {
                                   ready = (st == TextToSpeech.SUCCESS);
@@ -513,6 +514,48 @@ jobs:
                   return START_NOT_STICKY;
               }
 
+              private static final String GOOGLE = "com.google.android.tts";
+
+              public static TextToSpeech makeTts(android.content.Context c, TextToSpeech.OnInitListener l) {
+                  try {
+                      c.getPackageManager().getPackageInfo(GOOGLE, 0);
+                      return new TextToSpeech(c, l, GOOGLE);
+                  } catch (Exception e) {
+                      return new TextToSpeech(c, l);
+                  }
+              }
+
+              // sabse achhi (high quality) aur natural awaaz chuno
+              public static void applyVoice(TextToSpeech t, Locale loc) {
+                  try {
+                      android.speech.tts.Voice best = null;
+                      int bestScore = Integer.MIN_VALUE;
+                      java.util.Set<android.speech.tts.Voice> vs = t.getVoices();
+                      if (vs != null) {
+                          for (android.speech.tts.Voice v : vs) {
+                              if (!loc.getLanguage().equals(v.getLocale().getLanguage())) continue;
+                              if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                              int sc = v.getQuality();
+                              if (loc.getCountry().equals(v.getLocale().getCountry())) sc += 50;
+                              if (!v.isNetworkConnectionRequired()) sc += 5;
+                              String n = v.getName().toLowerCase(Locale.ROOT);
+                              if (n.contains("network")) sc += 20;
+                              if (sc > bestScore) {
+                                  bestScore = sc;
+                                  best = v;
+                              }
+                          }
+                      }
+                      if (best != null) {
+                          t.setVoice(best);
+                          return;
+                      }
+                  } catch (Exception e) {
+                      // neeche default
+                  }
+                  t.setLanguage(loc);
+              }
+
               private void checkVoices() {
                   if (tts.isLanguageAvailable(RU) < TextToSpeech.LANG_AVAILABLE) {
                       Toast.makeText(this, "रशियन आवाज़ नहीं मिली। सेटिंग → भाषा → टेक्स्ट-टू-स्पीच में रशियन आवाज़ डाउनलोड करो।", Toast.LENGTH_LONG).show();
@@ -540,14 +583,14 @@ jobs:
                               public void run() {
                                   if (playing && myRun == run) speakStep();
                               }
-                          }, step >= 4 ? 700 : 350);
+                          }, step >= 3 ? 800 : 450);
                       }
                   });
               }
 
               private void speakStep() {
                   if (!playing || !ready || items.isEmpty()) return;
-                  if (step >= 4) {
+                  if (step >= 3) {
                       idx = (idx + 1) % items.size();
                       step = 0;
                       updateNote();
@@ -560,21 +603,18 @@ jobs:
                   if (step == 0) {
                       text = it.ru;
                       loc = RU;
-                      rate = 0.85f;
-                  } else if (step == 1) {
-                      text = it.ru;
-                      loc = RU;
-                      rate = 0.65f;
-                  } else if (step == 2) {
-                      text = it.mean;
-                      loc = HI;
                       rate = 0.9f;
-                  } else {
+                  } else if (step == 1) {
                       text = it.story;
                       loc = HI;
-                      rate = 0.9f;
+                      rate = 0.95f;
+                  } else {
+                      text = it.closing;
+                      loc = HI;
+                      rate = 0.95f;
                   }
-                  tts.setLanguage(loc);
+                  applyVoice(tts, loc);
+                  tts.setPitch(1.0f);
                   tts.setSpeechRate(rate);
                   tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "s" + run + "_" + idx + "_" + step);
               }
