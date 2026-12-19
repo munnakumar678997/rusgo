@@ -151,6 +151,7 @@ details.help li{margin-bottom:4px}
 .opts.g2{grid-template-columns:1fr 1fr}
 .opt{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:16px 10px;background:var(--card);font-weight:800;font-size:18px;text-align:center;min-width:0;overflow-wrap:anywhere}
 .opt .o1{font-size:22px;font-weight:900}
+.opt .oe{font-size:46px;line-height:1.15}
 .opt .o2{font-size:14px;color:var(--mut);font-weight:700}
 .opts.g1 .opt{text-align:left}
 .opt.sel{border-color:var(--b);background:var(--bbg);color:var(--bt)}
@@ -240,6 +241,26 @@ details.help li{margin-bottom:4px}
 .btn.cmp.red{box-shadow:0 4px 0 var(--rd)}
 .btn.cmp[disabled]{box-shadow:0 4px 0 var(--line2)}
 .btn.cmp:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+
+/* v4: duolingo-like polish */
+.em{width:1em;height:1em;vertical-align:-0.14em;object-fit:contain;display:inline-block}
+.opt{border-radius:22px;padding:14px 8px 12px;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.opt .oe{font-size:56px;line-height:1}
+.opt .o2{font-size:17px;font-weight:800;color:inherit;opacity:1;line-height:1.2}
+.opt .oe{font-size:50px}
+.opts.g2{gap:14px}
+.pbar{height:18px}
+.pbar i{box-shadow:inset 0 5px 0 rgba(255,255,255,.28)}
+.pfoot.ok,.pfoot.bad{border-radius:26px 26px 0 0;padding:20px var(--gr) calc(20px + env(safe-area-inset-bottom,0px)) var(--gl);border-top:0;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+.pfoot .fbrow{gap:14px;margin-bottom:18px;align-items:flex-start}
+.pfoot .fbt{display:flex;flex-direction:column;gap:6px}
+.pfoot .ft{font-size:22px;line-height:1.2}
+.pfoot .fs1{font-size:17px;font-weight:800}
+.pfoot .fs2{font-size:14px;margin-top:0}
+.rb.sm{width:46px;height:46px;font-size:20px;border-radius:50%}
+.btn.cmp{padding:14px 16px;font-size:18px;border-radius:18px}
+.speakcard .se{font-size:64px}
+.wemo{font-size:28px}
 </style>
 <style>html,body{margin:0;background:#131f24}</style>
 </head>
@@ -474,6 +495,36 @@ LESSONS.forEach(function(L,li){
 });
 /*END DATA*/
 
+
+/* ---------- 3D emoji + sound effects ---------- */
+var EMB=['https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/','https://cdn.jsdelivr.net/gh/lobehub/fluent-emoji@master/packages/3d/assets/','https://raw.githubusercontent.com/lobehub/fluent-emoji/master/packages/3d/assets/'];
+function cps(e,keep){var a=[];Array.from(e).forEach(function(ch){var c=ch.codePointAt(0);if(c===0xfe0f&&!keep)return;a.push(c.toString(16))});return a.join('-')}
+function E(e){return '<img class="em" src="'+EMB[0]+cps(e)+'.webp" data-e="'+e+'" data-n="0" alt="'+e+'" loading="lazy" draggable="false">'}
+document.addEventListener('error',function(ev){
+  var im=ev.target;if(!im||im.tagName!=='IMG'||!im.getAttribute('data-e'))return;
+  var e=im.getAttribute('data-e'),n=+im.getAttribute('data-n')+1;
+  var keep=cps(e,true)!==cps(e,false);
+  // order: [cdn1 stripped, cdn1 full, cdn2 stripped, cdn2 full, raw stripped, raw full]
+  var tries=[];EMB.forEach(function(b){tries.push(b+cps(e));if(keep)tries.push(b+cps(e,true))});
+  if(n<tries.length){im.setAttribute('data-n',n);im.src=tries[n]+'.webp'}
+  else{im.replaceWith(document.createTextNode(e))}
+},true);
+var AC=null;
+function tone(f,st,d,type,vol,f2){
+  var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,st);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,st+d);
+  g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(vol,st+0.015);g.gain.exponentialRampToValueAtTime(0.0001,st+d);
+  o.connect(g);g.connect(AC.destination);o.start(st);o.stop(st+d+0.03);
+}
+function sfx(k){try{
+  var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  if(!AC)AC=new C();if(AC.state==='suspended')AC.resume();
+  var t=AC.currentTime+0.02;
+  if(k==='ok'){tone(784,t,0.16,'sine',0.35);tone(1175,t+0.13,0.34,'sine',0.35);tone(1568,t+0.13,0.34,'triangle',0.08)}
+  else if(k==='bad'){tone(233,t,0.16,'sawtooth',0.16);tone(185,t+0.15,0.3,'sawtooth',0.16,150)}
+  else if(k==='win'){[523,659,784,1047].forEach(function(f,i){tone(f,t+i*0.13,0.3,'sine',0.3)});tone(1047,t+0.52,0.6,'triangle',0.2)}
+}catch(e){}}
+
 /* ---------- helpers ---------- */
 var app=document.getElementById('app');
 var shuffle=function(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a};
@@ -604,7 +655,8 @@ var COMBOS=[
 'что там?|वहाँ क्या है?','кто там?|वहाँ कौन है?','где вода?|पानी कहाँ है?','когда ехать?|कब जाना है?','почему нет?|क्यों नहीं?','как хорошо!|कितना अच्छा!','сколько стоит?|यह कितने का है?','хлеб и чай|ब्रेड और चाय','да, но плохо|हाँ, लेकिन ख़राब','чай или вода?|चाय या पानी?',
 'большой телефон|बड़ा फ़ोन','маленький ребёнок|छोटा बच्चा','новый дом|नया घर','красивый город|सुंदर शहर','красный телефон|लाल फ़ोन','белый хлеб|सफ़ेद ब्रेड','чёрный хлеб|काली ब्रेड (राई वाली)','очень вкусно|बहुत स्वादिष्ट','много воды|ज़्यादा पानी','мало воды|थोड़ा पानी'
 ];
-var DICT={};ALL.forEach(function(w){DICT[strip(w.ru)]=[w.dev,w.hing]});
+var DICT={},DLI={};ALL.forEach(function(w){DICT[strip(w.ru)]=[w.dev,w.hing];DLI[strip(w.ru)]=w.li});
+function maxLiOf(parts){var m=0;parts.forEach(function(x){var k=strip(x[0]);if(DLI[k]!==undefined&&DLI[k]>m)m=DLI[k]});return m}
 var INL={'стоит':['स्तोइत','STO-eet'],'чая':['चाया','CHA-ya'],'воды':['वदी','va-DY'],'доброе':['दोब्रये','DO-bra-ye'],'добрый':['दोब्री','DO-bry'],'спокойной':['स्पकोय्नय','spa-KOY-nay'],'ночи':['नोची','NO-chi'],'еду':['येदू','YE-doo'],'иду':['इदू','ee-DOO'],'жду':['झ्दू','ZHDOO'],'—':['—','—']};
 function mkCombo(li,def,n){
   var sp=def.split('|'),toks=sp[0].split(' ');
@@ -614,12 +666,14 @@ function mkCombo(li,def,n){
     var ru=t;if(i===0)ru=ru.charAt(0).toUpperCase()+ru.slice(1);
     return[ru,d[0]+pu,d[1]+pu];
   });
-  var p={li:li,parts:parts,hi:sp[1],note:'',id:'c'+n};
+  var p={li:li,parts:parts,hi:sp[1],note:'',id:'c'+n,maxLi:maxLiOf(parts)};
   p.ru=parts.map(function(x){return x[0]}).join(' ');
   p.dev=parts.map(function(x){return x[1]}).join(' ');
   p.hing=parts.map(function(x){return x[2]}).join(' ');
   return p;
 }
+LESSONS.forEach(function(L){L.p.forEach(function(p){p.maxLi=maxLiOf(p.parts)})});
+var okFor=function(p,li){return p.maxLi<=li};
 ALL.forEach(function(w,i){w.story=STORIES[i].replace(/\{d\}/g,w.dev);w.combo=mkCombo(w.li,COMBOS[i],i)});
 
 /* ---------- storage ---------- */
@@ -696,12 +750,13 @@ function speakAsync(text,l,rate){
     }catch(e){fin()}
   });
 }
+function closeLine(w){return w.dev+' का मतलब '+meanSpeak(w)+' होता है।'}
 function meanSpeak(w){return w.m[0].replace(/[()]/g,' ').replace(/\s*\/\s*/g,' या ')}
 function alive(run){return PA.on&&!PA.paused&&PA.run===run}
 async function paLoop(run){
   while(alive(run)){
     var w=ALL[PA.idx];mark();renderMP();msMeta(w);
-    var steps=[[w.ru,'ru',0.85],[w.ru,'ru',0.65],['मतलब '+meanSpeak(w),'hi',0.9],[w.story,'hi',0.9]];
+    var steps=[[w.ru,'ru',0.9],[w.story,'hi',0.95],[closeLine(w),'hi',0.95]];
     for(var k=0;k<steps.length;k++){
       if(!alive(run))return;
       await speakAsync(steps[k][0],steps[k][1],steps[k][2]);
@@ -717,7 +772,7 @@ function paStart(i){
   if(!hasTTS){toast('इस ब्राउज़र में आवाज़ की सुविधा नहीं है। ऐप को Chrome में इंस्टॉल करके खोलो।');return}
   if(typeof i==='number')PA.idx=((i%ALL.length)+ALL.length)%ALL.length;
   PA.on=true;PA.paused=false;PA.run++;
-  if(NAT){try{if(!PA.sent){RusGoNative.setPlaylist(JSON.stringify(ALL.map(function(w){return {r:w.ru,m:'मतलब '+meanSpeak(w),s:w.story,t:w.ru+' · '+w.m[0]}})));PA.sent=true}RusGoNative.play(PA.idx)}catch(e){}renderMP();mark();return}
+  if(NAT){try{if(!PA.sent){RusGoNative.setPlaylist(JSON.stringify(ALL.map(function(w){return {r:w.ru,s:w.story,c:closeLine(w),t:w.ru+' · '+w.m[0]}})));PA.sent=true}RusGoNative.play(PA.idx)}catch(e){}renderMP();mark();return}
   try{speechSynthesis.cancel()}catch(e){}
   startKeep();msSetup();renderMP();
   var r=PA.run;setTimeout(function(){if(PA.run===r)paLoop(r)},120);
@@ -745,11 +800,10 @@ function renderMP(){
 var V={screen:'home',tab:'learn',li:0,wtab:'all',q:''},S=null;
 
 function wordCard(w){
-  return '<div class="wcard" id="wc-'+w.id+'"><div class="wemo">'+w.emo+'</div><div class="wtxt"><div class="ru">'+w.ru+'</div>'+
+  return '<div class="wcard" id="wc-'+w.id+'"><div class="wemo">'+E(w.emo)+'</div><div class="wtxt"><div class="ru">'+w.ru+'</div>'+
   '<div class="pr">'+w.dev+' · <span>'+w.hing+'</span></div>'+
   '<div class="mn">मतलब: <b>'+w.m[0]+'</b>'+w.m.slice(1).map(function(x){return ', '+x}).join('')+'</div>'+
-  '<div class="nt story">📖 '+w.story+'</div>'+
-  '<button class="cmb" data-sayt="'+w.combo.ru+'">🧩 जोड़कर: <b>'+w.combo.ru+'</b> = '+w.combo.hi+' 🔊</button></div>'+
+  '</div>'+
   '<div class="wbtn"><button class="rb" data-say="'+w.id+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slow="'+w.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
 }
 function dots(li){return [0,1,2].map(function(k){return '<i class="'+(isDone(li,k)?'on':'')+'"></i>'}).join('')}
@@ -778,7 +832,7 @@ function home(){
     (n?'<button class="btn" data-act="review">दोहराना शुरू करो ('+n+' शब्द)</button>':'<p class="mut">पहले किसी पाठ का लेवल 1 पूरा करो।</p>')+'</div>';
   }else{
     var pl=PA.on&&!PA.paused;
-    h+='<div class="wrow"><input id="q" class="search" type="search" placeholder="शब्द खोजो" value="'+V.q.replace(/"/g,'')+'"><button class="playall'+(pl?' on':'')+'" data-act="pa-toggle" aria-label="सभी शब्द सुनो">'+(pl?'⏸️':'🔊')+'</button></div><div class="mut cap">🔊 दबाओ: शब्द, मतलब और कहानी लगातार चलेंगे। 100 शब्द के बाद फिर शुरू से।</div><div id="wl">'+wordsList(V.q)+'</div>';
+    h+='<div class="wrow"><input id="q" class="search" type="search" placeholder="शब्द खोजो" value="'+V.q.replace(/"/g,'')+'"><button class="playall'+(pl?' on':'')+'" data-act="pa-toggle" aria-label="सभी शब्द सुनो">'+(pl?'⏸️':'🔊')+'</button></div><div class="mut cap">🔊 दबाओ: शब्द, उसकी कहानी और मतलब लगातार चलेंगे। 100 शब्द के बाद फिर शुरू से।</div><div id="wl">'+wordsList(V.q)+'</div>';
   }
   h+='</div>';
   app.innerHTML=h;
@@ -799,8 +853,9 @@ function lesson(){
   h+='</div>';
   if(L.tip)h+='<div class="tip">💡 '+L.tip+'</div>';
   h+=ws.map(wordCard).join('');
-  h+='<div class="sec">जोड़कर बोलने वाले वाक्य</div>';
-  h+=L.p.map(function(p){
+  var LP=L.p.filter(function(p){return okFor(p,V.li)});
+  if(LP.length)h+='<div class="sec">जोड़कर बोलने वाले वाक्य</div>';
+  h+=LP.map(function(p){
     return '<div class="wcard"><div class="wemo">🗣️</div><div class="wtxt"><div class="ru">'+p.ru+'</div><div class="pr">'+p.dev+' · <span>'+p.hing+'</span></div><div class="mn">मतलब: <b>'+p.hi+'</b></div>'+(p.note?'<div class="nt">💡 '+p.note+'</div>':'')+'</div><div class="wbtn"><button class="rb" data-sayt="'+p.ru+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slowt="'+p.ru+'" aria-label="धीरे सुनो">🐢</button></div></div>';
   }).join('');
   h+='</div><div class="bar"><div><button class="btn" data-start="'+nlv+'">'+(next===undefined?'फिर से लेवल 1 करो':'लेवल '+nlv+' शुरू करें')+'</button></div></div>';
@@ -821,6 +876,11 @@ function qBuild(p,mode){
   chips=shuffle(chips);chips.forEach(function(c,i){c.id=i});
   return{k:'build',mode:mode,p:p,keys:keys,bank:chips};
 }
+function comboPool(li){
+  var c=[];ALL.forEach(function(w){if(w.li<=li&&okFor(w.combo,li))c.push(w.combo)});
+  for(var i=0;i<=li;i++)LESSONS[i].p.forEach(function(p){if(okFor(p,li))c.push(p)});
+  return c;
+}
 function queueFor(li,lv){
   var L=LESSONS[li],q;
   if(lv===1){
@@ -829,17 +889,19 @@ function queueFor(li,lv){
     return q.concat(second);
   }
   if(lv===2){
-    q=[];L.w.forEach(function(w){q.push({k:'speak',w:w});q.push({k:'speak',p:w.combo,combo:true})});
+    q=[];L.w.forEach(function(w){q.push({k:'speak',w:w});if(okFor(w.combo,li))q.push({k:'speak',p:w.combo,combo:true})});
     return q;
   }
-  var pool=L.p.concat(L.w.map(function(w){return w.combo}));
-  return shuffle(pool).slice(0,6).map(function(p,i){return qBuild(p,i%2?'hear':'read')});
+  var pool=comboPool(li);
+  var own=pool.filter(function(p){return p.li===li}),old=pool.filter(function(p){return p.li!==li});
+  var pick=shuffle(own).slice(0,4).concat(shuffle(old).slice(0,2));
+  if(pick.length<6)pick=pick.concat(shuffle(pool.filter(function(p){return pick.indexOf(p)<0})).slice(0,6-pick.length));
+  return shuffle(pick).map(function(p,i){return qBuild(p,i%2?'hear':'read')});
 }
 function reviewQueue(){
-  var pool=learnedWords(),lis={};pool.forEach(function(w){lis[w.li]=1});
+  var pool=learnedWords(),lis={},mx=0;pool.forEach(function(w){lis[w.li]=1;if(w.li>mx)mx=w.li});
   var q=shuffle(pool).slice(0,12).map(function(w,i){return qChoose(w,MODES[i%3],pool)});
-  var ph=[];ALL.forEach(function(w){if(lis[w.li])ph.push(w.combo)});
-  LESSONS.forEach(function(L,li){if(lis[li])ph=ph.concat(L.p)});
+  var ph=comboPool(mx);
   q=q.concat(shuffle(ph).slice(0,4).map(function(p,i){return qBuild(p,i%2?'hear':'read')}));
   return q;
 }
@@ -868,20 +930,20 @@ function bodyHtml(q){
     var w=q.w,fb=S.state==='fb';
     var opt=function(o,i){
       var cls='opt';if(fb){if(o.id===w.id)cls+=' ok';else if(S.sel===i)cls+=' bad'}else if(S.sel===i)cls+=' sel';
-      var inner=q.mode==='rev'?'<div class="o1">'+o.ru+'</div><div class="o2">'+o.dev+'</div>':o.m[0];
+      var inner=q.mode==='rev'?'<div class="o1">'+o.ru+'</div><div class="o2">'+o.dev+'</div>':'<div class="oe">'+E(o.emo)+'</div>'+'<div class="o2">'+o.m[0]+'</div>';
       return '<button class="'+cls+'" data-opt="'+i+'"'+(fb?' disabled':'')+'>'+inner+'</button>';
     };
     if(q.mode==='see'){
-      h+='<span class="tag p">🔤 नया शब्द</span><h2>सही मतलब चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div><div class="ruBig">'+w.ru+'</div><div class="hl">'+w.hing+'</div><div class="hl2">'+w.dev+'</div></div></div>';
+      h+='<span class="tag p">🔤 नया शब्द</span><h2>सही इमोजी चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div><div class="ruBig">'+w.ru+'</div><div class="hl">'+w.hing+'</div><div class="hl2">'+w.dev+'</div></div></div>';
     }else if(q.mode==='hear'){
-      h+='<span class="tag b">👂 सुनो</span><h2>क्या सुना? मतलब चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div class="mini"><button class="rb slow" data-slow="'+w.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+      h+='<span class="tag b">👂 सुनो</span><h2>क्या सुना? इमोजी चुनो</h2><div class="prompt"><button class="spk" data-say="'+w.id+'" aria-label="सुनो">🔊</button><div class="mini"><button class="rb slow" data-slow="'+w.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
     }else{
-      h+='<span class="tag g">🇷🇺 रशियन चुनो</span><h2>रशियन में क्या कहते हैं?</h2><div class="prompt"><div class="wemo" style="width:56px;height:56px;font-size:30px;align-self:center">'+w.emo+'</div><div class="mbig">'+w.m[0]+'</div></div>';
+      h+='<span class="tag g">🇷🇺 रशियन चुनो</span><h2>रशियन में क्या कहते हैं?</h2><div class="prompt"><div class="wemo" style="width:56px;height:56px;font-size:30px;align-self:center">'+E(w.emo)+'</div><div class="mbig">'+w.m[0]+'</div></div>';
     }
     h+='<div class="opts g2">'+q.opts.map(opt).join('')+'</div>';
   }else if(q.k==='speak'){
     if(q.w){var w2=q.w;
-      h+='<span class="tag b">🎤 बोलो</span><h2>सुनो, फिर ज़ोर से बोलो</h2><div class="speakcard"><div class="se">'+w2.emo+'</div><div class="ruBig">'+w2.ru+'</div><div class="hl">'+w2.hing+'</div><div class="hl2">'+w2.dev+'</div><div class="mn">मतलब: <b style="color:var(--gt)">'+w2.m[0]+'</b></div><div class="mini2"><button class="rb" data-say="'+w2.id+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slow="'+w2.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
+      h+='<span class="tag b">🎤 बोलो</span><h2>सुनो, फिर ज़ोर से बोलो</h2><div class="speakcard"><div class="se">'+E(w2.emo)+'</div><div class="ruBig">'+w2.ru+'</div><div class="hl">'+w2.hing+'</div><div class="hl2">'+w2.dev+'</div><div class="mn">मतलब: <b style="color:var(--gt)">'+w2.m[0]+'</b></div><div class="mini2"><button class="rb" data-say="'+w2.id+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slow="'+w2.id+'" aria-label="धीरे सुनो">🐢</button></div></div>';
     }else{var p=q.p;
       h+='<span class="tag g">🧩 जोड़कर बोलो</span><h2>शब्द जोड़कर बोलो</h2><div class="speakcard"><div class="se">🗣️</div><div class="ruBig" style="font-size:28px">'+p.ru+'</div><div class="hl">'+p.hing+'</div><div class="hl2">'+p.dev+'</div><div class="mn">मतलब: <b style="color:var(--gt)">'+p.hi+'</b></div><div class="parts">'+p.parts.map(function(x){return '<button data-sayt="'+strip(x[0])+'"><b>'+strip(x[0])+'</b><i>'+strip(x[1])+'</i></button>'}).join('')+'</div><div class="mini2"><button class="rb" data-sayt="'+p.ru+'" aria-label="सुनो">🔊</button><button class="rb slow" data-slowt="'+p.ru+'" aria-label="धीरे सुनो">🐢</button></div></div>';
     }
@@ -904,7 +966,7 @@ function footHtml(q){
     return '<div class="pin"><button class="btn cmp" data-act="check"'+(can?'':' disabled')+'>जाँचो</button></div>';
   }
   var ok=S.ok,txt;
-  if(q.k==='choose'){var w=q.w;txt='<div class="fs1">'+w.ru+' = '+w.m[0]+'</div><div class="fs2">🧩 '+w.combo.ru+' = '+w.combo.hi+'</div>'}
+  if(q.k==='choose'){var w=q.w;txt='<div class="fs1">'+w.ru+' = '+w.m[0]+'</div>'+(okFor(w.combo,S.li||0)&&S.kind!=='review'?'<div class="fs2">🧩 '+w.combo.ru+' = '+w.combo.hi+'</div>':'')}
   else{var p=q.p;txt='<div class="fs1">'+p.ru+'</div><div class="fs2">'+p.hi+'</div>'}
   return '<div class="pin"><div class="fbrow"><div class="fbt"><div class="ft">'+(ok?'🎉 शाबाश!':'❌ सही जवाब:')+'</div>'+txt+'</div><button class="rb sm" data-sayt="'+curText(q)+'" aria-label="सुनो">🔊</button></div><button class="btn cmp'+(ok?'':' red')+'" data-act="next">'+(ok?'आगे बढ़ो':'समझ गया')+'</button></div>';
 }
@@ -924,10 +986,11 @@ function check(){
   if(q.k==='choose')ok=q.opts[S.sel].id===q.w.id;
   else ok=S.ans.map(function(id){return q.bank[id].key}).join(' ')===q.keys.join(' ');
   S.state='fb';S.ok=ok;
+  sfx(ok?'ok':'bad');
   if(ok){S.good++;S.xp+=10;S.done++}
   else{S.bad++;S.hearts--;if(!q.re){S.q.push(Object.assign({},q,{re:true,sel:null}));S.total++}}
   renderPlay();
-  if(ok&&(q.k==='build'||(q.k==='choose'&&q.mode==='rev')))say(curText(q));
+  if(ok&&(q.k==='build'||(q.k==='choose'&&q.mode==='rev')))setTimeout(function(){say(curText(q))},650);
 }
 function advance(){
   S.i++;S.state='ask';S.sel=null;S.ok=null;S.ans=[];
@@ -939,6 +1002,7 @@ function next(){
   advance();
 }
 function finish(){
+  sfx('win');
   var bonus=20;S.xp+=bonus;
   store.xp+=S.xp;
   if(S.kind==='level')markDone(S.li,S.lv);
