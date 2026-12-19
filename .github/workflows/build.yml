@@ -19,8 +19,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -490,4 +488,204 @@ jobs:
                           updateNote();
                           broadcast();
                           speakStep();
-               
+                      }
+                  } else if (ACTION_NEXT.equals(a) || ACTION_PREV.equals(a)) {
+                      if (on && !items.isEmpty()) {
+                          int n = items.size();
+                          idx = ACTION_NEXT.equals(a) ? (idx + 1) % n : (idx - 1 + n) % n;
+                          step = 0;
+                          run++;
+                          if (tts != null) tts.stop();
+                          updateNote();
+                          broadcast();
+                          if (playing) speakStep();
+                      }
+                  } else if (ACTION_STOP.equals(a)) {
+                      on = false;
+                      playing = false;
+                      run++;
+                      if (tts != null) tts.stop();
+                      release();
+                      broadcast();
+                      stopForeground(true);
+                      stopSelf();
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              private void checkVoices() {
+                  if (tts.isLanguageAvailable(RU) < TextToSpeech.LANG_AVAILABLE) {
+                      Toast.makeText(this, "रशियन आवाज़ नहीं मिली। सेटिंग → भाषा → टेक्स्ट-टू-स्पीच में रशियन आवाज़ डाउनलोड करो।", Toast.LENGTH_LONG).show();
+                  } else if (tts.isLanguageAvailable(HI) < TextToSpeech.LANG_AVAILABLE) {
+                      Toast.makeText(this, "हिंदी आवाज़ नहीं मिली। सेटिंग → भाषा → टेक्स्ट-टू-स्पीच में हिंदी आवाज़ डाउनलोड करो।", Toast.LENGTH_LONG).show();
+                  }
+              }
+
+              private void finished(final String id) {
+                  h.post(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!playing || id == null) return;
+                          int cur = -1;
+                          try {
+                              cur = Integer.parseInt(id.substring(1, id.indexOf('_')));
+                          } catch (Exception e) {
+                              cur = -1;
+                          }
+                          if (cur != run) return;
+                          step++;
+                          final int myRun = run;
+                          h.postDelayed(new Runnable() {
+                              @Override
+                              public void run() {
+                                  if (playing && myRun == run) speakStep();
+                              }
+                          }, step >= 4 ? 700 : 350);
+                      }
+                  });
+              }
+
+              private void speakStep() {
+                  if (!playing || !ready || items.isEmpty()) return;
+                  if (step >= 4) {
+                      idx = (idx + 1) % items.size();
+                      step = 0;
+                      updateNote();
+                      broadcast();
+                  }
+                  Item it = items.get(idx);
+                  String text;
+                  Locale loc;
+                  float rate;
+                  if (step == 0) {
+                      text = it.ru;
+                      loc = RU;
+                      rate = 0.85f;
+                  } else if (step == 1) {
+                      text = it.ru;
+                      loc = RU;
+                      rate = 0.65f;
+                  } else if (step == 2) {
+                      text = it.mean;
+                      loc = HI;
+                      rate = 0.9f;
+                  } else {
+                      text = it.story;
+                      loc = HI;
+                      rate = 0.9f;
+                  }
+                  tts.setLanguage(loc);
+                  tts.setSpeechRate(rate);
+                  tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "s" + run + "_" + idx + "_" + step);
+              }
+
+              private PendingIntent act(String action, int code) {
+                  Intent i = new Intent(this, SpeechService.class);
+                  i.setAction(action);
+                  return PendingIntent.getService(this, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              }
+
+              private Notification buildNote() {
+                  Item it = items.isEmpty() ? null : items.get(Math.min(idx, items.size() - 1));
+                  String title = (it == null) ? "RusGo" : it.title;
+                  Notification.Builder b;
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      NotificationChannel c = new NotificationChannel(CH, "RusGo", NotificationManager.IMPORTANCE_LOW);
+                      nm.createNotificationChannel(c);
+                      b = new Notification.Builder(this, CH);
+                  } else {
+                      b = new Notification.Builder(this);
+                  }
+                  PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  b.setSmallIcon(android.R.drawable.ic_media_play);
+                  b.setContentTitle(title);
+                  b.setContentText("RusGo · " + (idx + 1) + " / " + items.size());
+                  b.setOngoing(true);
+                  b.setContentIntent(open);
+                  b.addAction(android.R.drawable.ic_media_previous, "पिछला", act(ACTION_PREV, 1));
+                  if (playing) {
+                      b.addAction(android.R.drawable.ic_media_pause, "रोको", act(ACTION_PAUSE, 2));
+                  } else {
+                      b.addAction(android.R.drawable.ic_media_play, "चलाओ", act(ACTION_RESUME, 3));
+                  }
+                  b.addAction(android.R.drawable.ic_media_next, "अगला", act(ACTION_NEXT, 4));
+                  b.addAction(android.R.drawable.ic_menu_close_clear_cancel, "बंद", act(ACTION_STOP, 5));
+                  b.setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2));
+                  return b.build();
+              }
+
+              private void goForeground() {
+                  Notification n = buildNote();
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  } else {
+                      startForeground(1, n);
+                  }
+              }
+
+              private void updateNote() {
+                  try {
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      nm.notify(1, buildNote());
+                  } catch (Exception e) {
+                      // ignore
+                  }
+              }
+
+              private void broadcast() {
+                  Intent i = new Intent(ACTION_STATE);
+                  i.setPackage(getPackageName());
+                  i.putExtra("idx", idx);
+                  i.putExtra("playing", playing);
+                  i.putExtra("on", on);
+                  sendBroadcast(i);
+              }
+
+              private void acquire() {
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  if (wl == null) {
+                      wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rusgo:tts");
+                      wl.setReferenceCounted(false);
+                  }
+                  if (!wl.isHeld()) wl.acquire(6L * 60L * 60L * 1000L);
+              }
+
+              private void release() {
+                  if (wl != null && wl.isHeld()) wl.release();
+              }
+
+              @Override
+              public void onDestroy() {
+                  release();
+                  if (tts != null) {
+                      tts.stop();
+                      tts.shutdown();
+                  }
+                  super.onDestroy();
+              }
+          }
+          RUSGO_EOF_9
+          mkdir -p app/src/main/assets app/src/main/res/mipmap-xxxhdpi
+          cp index.html app/src/main/assets/index.html
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAGfElEQVR4Xu3dS2xUVRzH8f/ptPQx5VFeLRQKQoGKBCUi0ShRfEUTIxqDoAuNGzcuTGThzoWJGzdG126MREOCicYQY1xIMAIJD0MU5G0VhALl0UIpfcwcMxCIgRbm3F9ve+fO95PumDOnvfPl3DvtmRm3bleFAVFRDyQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECSV0uik6u0c4e/MVVimuvBVkc4DFl06j8eW9fnoh+SOXMbGjbdso2WbXHaGTW5zE+aaczHNVgLSGVB8fM76Lha+zh/012bxVVmbstjNfMSmL3Ou/K4ICEg10GMdO33HTquZ7FtWuTnPuMpa9T5LSPn9l4nN1fN26Bu/9f38iV+8XV+eygABjbC+Lvv9c7/jo3zfxRG+52QioFhcOGy/fpA/fzCWO08UAopLX5ft/Djf+UfKT2YEFKP8oO35zF88EuMUY46A4pXrs92f5vsvxTvLGCKg2PV3274vUnsiI6DR0LHTn/ktnQ0R0Cg58i0BQdDVbp2/p7AhVqDRc2Lr6M01avhbWMG0+93y94b/k7q3gV4buGzd7b5zn53c7nN9UR6gM3t9rt9lxkUZm1isQEVwVlVnddOtaYVb8pZb9UnFjBVRNnDk+uzc/rSdxQgoWFXWHnjHzXk6SkNdfwVPl3AEFNG9r7vxs4PHXjoePCThCCgil7HW1cGLUE8HpzDcMG2pC90iPdCTtsPHChRdptqyM8KGD14Ju33yEZBk3Piws5iPa7P/mCEgSWgQVfXSdAlEQJL+S2EXxeMICDcNXrWejrDjUT0p7JSXfKxA0Z3d630ubPjEeWG3Tz4Cisjn7ej3YecvM2tYGHG6xCKgiP78yof+Wrmi0hpa03YK46/xwQauFLaontoRvPw0Lk/hi1YJqAi+cL3cf9m6//bn9tm/23zuahGjbtOyKm3LjxkBXXN2r//hzeAVJciEFpvcFjSiNHANNCqcLX4jnYc6nT9V0sx6zDUsSNo3NTIIKHZ1jdb2Wgqvfq4joHhV1dvy9RVV2XhnGUMEFKNMjT34bkW2McYpxhxP4+NS11iop745rvtPCAKKxfRlbunbrqouljtPFAIaYfXN1rbOTVua2qvmWxDQiJk032avcs2Pltd7tRLQCJj7rGt5svC20WWIZ2EjoLIueHd9arACFfz/tfEXj9r2D8P2vh/b7GetdLVTU1NFAFagW02ab00PhV0C5wcK24MCjnqKENAQFq5xLhP2IJ/e7VP/hqxDIqAhZBtt9hNhi5CZ7d8QvEU6BQhoaK2rXaYm7PHtOWXtP5bdiYyAhlY90eY9H7wIHfnOl8knHNxEQMO65zlXPXH4fx7K4FU7sLG8FiECGlamxlpfCl6ETm7zFw6FZVfSCOhOZj/usk3Bj+/+L/O+bJYhAroTlyk8pQ8tqPsfO/5zuRREQHfRtNxNmn+3G93m0CY/cDl4VCkioLtrWxt8lAZ67OCmsliEgg9NGWpYVNggFvqDn9jiu9tDB5UeAirKojXBu3y8t/0b8qn/8FQCKkp9szWvDF6ELhwuvA66qAlKFgEVa8HLUT6l4OBGP9hb7BSliICKVdNQ2HlY7K1v6OtK7Qc9XUdAAea94CK8S2b7T/7yyYBZSgsBBaistdYXgxchnyvs9AiYpqQQUJiWp1zttLAhZnZun+/Ylc6GCChMRaUtfCV4ETKzA1/7XH/YXCWBgILNfNhNmBs8qrezsPc+eFjiEVA4Z22vRlmEjm32vWfDp0s2Aopiyn1u6pLghlL54g0CimjRWueCE7LTe/zZdH12s1u3i4YQHfVAQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFB8h/Gb0GMJZ/hwwAAAABJRU5ErkJggg==' | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: APK build karo
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: APK ka naam badlo
+        run: cp app/build/outputs/apk/debug/app-debug.apk RusGo.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RusGo-APK
+          path: RusGo.apk
+
+      - name: Release me daalo
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: RusGo APK ${{ github.run_number }}
+          files: RusGo.apk
